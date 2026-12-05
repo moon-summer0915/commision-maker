@@ -24,16 +24,10 @@
       }
       window._libsPromise = Promise.all([
         loadFallback([
-          './html2canvas.min.js',
-          'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
-          'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js',
-          'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'
+          './html2canvas.min.js',         
         ], function () { return typeof window.html2canvas !== 'undefined'; }),
         loadFallback([
-          './jszip.min.js',
-          'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
-          'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js',
-          'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
+          './jszip.min.js',          
         ], function () { return typeof window.JSZip !== 'undefined'; })
       ]);
     })();
