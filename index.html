@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>画师约稿须知 & 例图展示生成器</title>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    :root {
+      --ui-bg: #f4f6f9;
+      --ui-panel: #ffffff;
+      --ui-border: #e5e7eb;
+      --ui-text: #1f2937;
+      --ui-muted: #6b7280;
+      --ui-primary: #3b82f6;
+      --ui-primary-hover: #2563eb;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--ui-bg);
+      color: var(--ui-text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* 顶部工具栏 */
+    .topbar {
+      height: 56px;
+      background: var(--ui-panel);
+      border-bottom: 1px solid var(--ui-border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      gap: 12px;
+      z-index: 20;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      color: #111827;
+    }
+    .topbar-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #2563eb;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--ui-border);
+      background: #fff;
+      color: var(--ui-text);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #f9fafb; border-color: #d1d5db; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--ui-primary);
+      border-color: var(--ui-primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--ui-primary-hover); border-color: var(--ui-primary-hover); }
+    .btn-soft {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1d4ed8;
+    }
+    .btn-soft:hover { background: #dbeafe; }
+    .btn-danger { color: #dc2626; border-color: #fecaca; background: #fff; }
+    .btn-danger:hover { background: #fef2f2; }
+    .btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+
+    /* 主体区域 */
+    .workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* 左侧编辑栏 */
+    .sidebar {
+      width: 390px;
+      background: var(--ui-panel);
+      border-right: 1px solid var(--ui-border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--ui-border);
+      background: #fafafa;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 12px 10px;
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ui-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: 0.15s;
+    }
+    .tab-btn.active {
+      color: var(--ui-primary);
+      background: #fff;
+      border-bottom-color: var(--ui-primary);
+    }
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .section-group {
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px dashed #e5e7eb;
+    }
+    .section-group:last-child { border-bottom: none; }
+    .group-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #374151;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-row { margin-bottom: 10px; }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      color: #4b5563;
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+    .form-input, .form-textarea, .form-select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      font-size: 13px;
+      font-family: inherit;
+      color: #111827;
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-input:focus, .form-textarea:focus, .form-select:focus {
+      border-color: var(--ui-primary);
+    }
+    .form-textarea { resize: vertical; min-height: 68px; line-height: 1.5; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+
+    /* 主题色板按钮 */
+    .theme-chips {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .theme-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      background: #fff;
+      transition: 0.15s;
+    }
+    .theme-chip:hover { border-color: #93c5fd; }
+    .theme-chip.active { border-color: var(--ui-primary); background: #eff6ff; color: #1d4ed8; }
+    .swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.1);
+      flex-shrink: 0;
+    }
+
+    /* 选项胶囊 */
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill-opt {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      cursor: pointer;
+      color: #4b5563;
+    }
+    .pill-opt.active {
+      background: #eff6ff;
+      border-color: var(--ui-primary);
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+
+    /* 块列表 */
+    .block-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      background: #fff;
+      font-size: 12px;
+      transition: 0.15s;
+    }
+    .block-list-item:hover { border-color: #93c5fd; }
+    .block-list-item.active { border-color: var(--ui-primary); background: #eff6ff; }
+    .block-item-actions { display: flex; gap: 3px; }
+    .icon-btn {
+      border: none;
+      background: #f3f4f6;
+      color: #4b5563;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-btn:hover { background: #e5e7eb; color: #111827; }
+    .icon-btn.del:hover { background: #fee2e2; color: #dc2626; }
+
+    .editor-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .sub-item-card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 8px;
+    }
+
+    .thumb-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .thumb-item {
+      position: relative;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #e5e7eb;
+      background: #fff;
+      height: 76px;
+    }
+    .thumb-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .thumb-del {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.6);
+      color: #fff;
+      border: none;
+      font-size: 11px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    /* 右侧预览画布区 */
+    .preview-area {
+      flex: 1;
+      overflow: auto;
+      padding: 28px 24px 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #e9edf2;
+    }
+    .preview-toolbar {
+      width: 750px;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .page-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .page-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #d1d5db;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #4b5563;
+    }
+    .page-pill.active {
+      background: #111827;
+      border-color: #111827;
+      color: #fff;
+    }
+
+    /* 画布核心样式（导出区域） */
+    #export-canvas-area {
+      width: 750px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      flex-shrink: 0;
+    }
+    #export-canvas-area.long-export-mode {
+      gap: 0 !important;
+    }
+
+    .sheet-page {
+      width: 750px;
+      padding: 34px 32px 26px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .sheet-page.mode-34 {
+      min-height: 1000px;
+    }
+    .long-export-mode .sheet-page {
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      min-height: auto !important;
+      padding-top: 22px;
+      padding-bottom: 18px;
+    }
+    .long-export-mode .sheet-page:first-child {
+      padding-top: 34px;
+    }
+    .long-export-mode .sheet-page:last-child {
+      padding-bottom: 30px;
+    }
+
+    /* 背景底纹 */
+    .pattern-solid { background-image: none; }
+    .pattern-grid {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.13) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.13) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .pattern-dots {
+      background-image: radial-gradient(rgba(100, 116, 139, 0.2) 1.3px, transparent 1.3px);
+      background-size: 18px 18px;
+    }
+    .pattern-stripes {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(148, 163, 184, 0.07),
+        rgba(148, 163, 184, 0.07) 8px,
+        transparent 8px,
+        transparent 18px
+      );
+    }
+
+    .font-sans { font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+    .font-serif { font-family: 'Songti SC', 'Noto Serif SC', 'STSong', 'SimSun', serif; }
+
+    .sheet-blocks {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 板块卡片 */
+    .sheet-block {
+      position: relative;
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 16px;
+      padding: 22px 24px;
+      transition: box-shadow 0.15s;
+    }
+    .sheet-block.style-shadow {
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+    .sheet-block.style-border {
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      box-shadow: none;
+    }
+    .sheet-block.style-dashed {
+      border: 1.5px dashed rgba(100, 116, 139, 0.4);
+      border-radius: 12px;
+    }
+    .sheet-block.style-tape {
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      margin-top: 6px;
+    }
+    .washi-tape {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      width: 92px;
+      height: 20px;
+      margin-left: -46px;
+      opacity: 0.42;
+      transform: rotate(-1.8deg);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    .sheet-block.is-selected {
+      outline: 2px solid #3b82f6;
+      outline-offset: 2px;
+    }
+    .block-hover-tools {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      display: none;
+      gap: 4px;
+      z-index: 5;
+    }
+    .sheet-block:hover .block-hover-tools { display: flex; }
+
+    /* 各板块内部排版 */
+    .block-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    .block-heading-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .heading-bar {
+      width: 5px;
+      height: 18px;
+      border-radius: 99px;
+      display: inline-block;
+    }
+    .deco-mark {
+      font-size: 14px;
+      opacity: 0.85;
+    }
+
+    /* 1. 名片头 */
+    .profile-wrap {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .avatar-box {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background-size: cover;
+      background-position: center;
+      background-color: #f1f5f9;
+      border: 3px solid #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      color: #94a3b8;
+    }
+    .profile-main { flex: 1; min-width: 0; }
+    .profile-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .artist-name {
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 0.3px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .status-open { background: #ecfdf5; color: #047857; }
+    .status-open .status-dot { background: #10b981; }
+    .status-wait { background: #fffbeb; color: #b45309; }
+    .status-wait .status-dot { background: #f59e0b; }
+    .status-closed { background: #fef2f2; color: #b91c1c; }
+    .status-closed .status-dot { background: #ef4444; }
+
+    .artist-bio {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #475569;
+      margin-bottom: 10px;
+    }
+    .contact-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .contact-chip {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+    }
+    .contact-chip b { color: #0f172a; margin-right: 4px; }
+
+    /* 2. 标签墙 */
+    .tags-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .tag-col-box {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 13px 14px;
+    }
+    .tag-col-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 9px;
+      color: #334155;
+    }
+    .tag-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+    .tag-like { background: #ffffff; border: 1px solid #cbd5e1; color: #1e293b; }
+    .tag-dislike { background: #fff1f2; border: 1px solid #fecdd3; color: #be123c; }
+
+    /* 3. 价目与例图 */
+    .tier-header-right {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .tier-price {
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .tier-meta {
+      font-size: 12px;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      display: inline-block;
+    }
+    .tier-desc {
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: #475569;
+      margin-bottom: 14px;
+    }
+    .gallery-grid {
+      display: grid;
+      gap: 10px;
+    }
+    .gallery-cols-1 { grid-template-columns: 1fr; }
+    .gallery-cols-2 { grid-template-columns: 1fr 1fr; }
+    .gallery-cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+    .art-card {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f8fafc;
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    .art-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .art-placeholder {
+      height: 170px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      font-size: 12px;
+      gap: 6px;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+    .watermark-overlay {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: space-around;
+      justify-content: space-around;
+    }
+    .watermark-item {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      transform: rotate(-24deg);
+      white-space: nowrap;
+      padding: 14px 10px;
+      user-select: none;
+    }
+
+    /* 4. 约稿流程 */
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .step-card {
+      background: #f8fafc;
+      border-radius: 11px;
+      padding: 12px 10px;
+      border: 1px solid #e2e8f0;
+    }
+    .step-num {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: #fff;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .step-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 4px;
+    }
+    .step-desc {
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #64748b;
+    }
+
+    /* 5. 须知条款 */
+    .rules-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .rules-list li {
+      position: relative;
+      padding-left: 18px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #334155;
+    }
+    .rules-bullet {
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    /* 页脚 */
+    .page-footer {
+      margin-top: 18px;
+      padding-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: #64748b;
+      opacity: 0.85;
+    }
+    .long-export-mode .page-footer { display: none; }
+    .long-export-footer {
+      display: none;
+      text-align: center;
+      font-size: 12px;
+      color: #64748b;
+      padding: 8px 0 2px;
+    }
+    .long-export-mode .long-export-footer { display: block; }
+
+    /* 提示 toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    .toast.show { opacity: 1; }
+
+    /* 预览隐藏模式 */
+    body.preview-only .sidebar { display: none; }
+
+    @media (max-width: 1180px) {
+      .sidebar { width: 340px; }
+    }
+    @media (max-width: 900px) {
+      .workspace { flex-direction: column; overflow: auto; }
+      .sidebar { width: 100%; height: auto; max-height: 48vh; border-right: none; border-bottom: 1px solid var(--ui-border); }
+      .preview-area { overflow: visible; padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部栏 -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span>🎨 约稿须知 & 例图生成器</span>
+      <span class="topbar-badge">纯本地处理 · 清爽版</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" onclick="togglePreviewOnly()" id="btn-preview-mode">👁️ 纯享预览</button>
+      <button class="btn" onclick="exportConfig()">💾 保存配置</button>
+      <button class="btn" onclick="document.getElementById('import-json').click()">📂 导入配置</button>
+      <input type="file" id="import-json" accept=".json" style="display:none" onchange="importConfig(event)" />
+      <button class="btn btn-soft" onclick="exportPages()" id="btn-export-pages">📑 分页导出</button>
+      <button class="btn btn-primary" onclick="exportWhole()" id="btn-export-whole">🖼️ 导出整体长图</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- 左侧控制面板 -->
+    <aside class="sidebar">
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-style" onclick="switchTab('style')">✨ 外观装饰</button>
+        <button class="tab-btn" id="tab-content" onclick="switchTab('content')">📝 页面与内容</button>
+      </div>
+      <div class="sidebar-content" id="sidebar-body"></div>
+    </aside>
+
+    <!-- 右侧实时画布 -->
+    <main class="preview-area">
+      <div class="preview-toolbar">
+        <div class="page-tabs" id="page-tabs"></div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="btn btn-sm" onclick="addPage()">+ 新建分页</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteCurrentPage()">删除当前页</button>
+        </div>
+      </div>
+
+      <div id="export-canvas-area"></div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const THEMES = [
+      { id: 'sea-salt', name: '海盐苏打', bg: '#eef6fc', accent: '#3b82f6' },
+      { id: 'mint', name: '薄荷奶绿', bg: '#effcf5', accent: '#10b981' },
+      { id: 'paper', name: '极简白纸', bg: '#f4f5f7', accent: '#334155' },
+      { id: 'peach', name: '蜜桃乌龙', bg: '#fff5ee', accent: '#f97316' },
+      { id: 'lavender', name: '香芋气泡', bg: '#f5f3ff', accent: '#8b5cf6' }
+    ];
+
+    const DEFAULT_STATE = {
+      theme: 'sea-salt',
+      bgColor: '#eef6fc',
+      accentColor: '#3b82f6',
+      pattern: 'grid',
+      cardStyle: 'shadow',
+      fontStyle: 'sans',
+      layoutMode: 'compact',
+      decoIcon: '✦',
+      showPageNum: true,
+      watermarkText: '@画师笔名 · 约稿例图',
+      watermarkOpacity: 0.16,
+      footerText: '感谢阅读 · 期待与你合作',
+      pages: [
+        {
+          id: 'p1',
+          blocks: [
+            {
+              id: 'b1',
+              type: 'profile',
+              avatar: '',
+              name: '小满绘屋 · 约稿须知',
+              badgeText: '接稿中 OPEN',
+              badgeType: 'open',
+              bio: '日系清透画风自由画师｜主接私人头像、双人互动插画与设定服设。排单制按付款先后绘制，欢迎带需求敲门~',
+              contacts: [
+                { label: 'QQ', value: '123456789' },
+                { label: '微信', value: 'xiaoman_art' },
+                { label: '邮箱', value: 'art@example.com' }
+              ]
+            },
+            {
+              id: 'b2',
+              type: 'tags',
+              title: '偏好与婉拒',
+              likeTitle: '♥ 擅长 & 舒适区',
+              likes: ['日系少年少女', '清新日常', '双人贴贴', '繁复小裙子', '浅色系光影'],
+              dislikeTitle: '✕ 暂不接 & 雷点',
+              dislikes: ['真人写实', '机甲重甲', '古风大场景', '急单加急', 'AI参考图']
+            }
+          ]
+        },
+        {
+          id: 'p2',
+          type: 'page',
+          blocks: [
+            {
+              id: 'b3',
+              type: 'tier',
+              title: '精草半身 / 双人贴贴',
+              price: '¥ 220 / 人',
+              turnaround: '工期 7-14 天 · 含简单色块背景',
+              desc: '成图包含人物半身+简单气氛元素装饰。双人需 ×2，复杂服饰或手持道具视情况浮动 20-50 元。',
+              cols: 2,
+              images: []
+            },
+            {
+              id: 'b4',
+              type: 'tier',
+              title: '日系平涂正比头像',
+              price: '¥ 150',
+              turnaround: '工期 5-7 天 · 默认纯色/渐变背景',
+              desc: '胸像构图，精细五官刻画，可免费加1个小发饰或简单手持小物。',
+              cols: 3,
+              images: []
+            }
+          ]
+        },
+        {
+          id: 'p3',
+          blocks: [
+            {
+              id: 'b5',
+              type: 'workflow',
+              title: '约稿流程',
+              steps: [
+                { title: '沟通需求', desc: '发送人设图、动作要求与背景说明' },
+                { title: '定金排单', desc: '确认档期后支付 50% 定金开始排队' },
+                { title: '草稿确认', desc: '线稿/铺色阶段可免费修改 2 次' },
+                { title: '成图尾款', desc: '确认后付尾款，发百度网盘/邮箱原图' }
+              ]
+            },
+            {
+              id: 'b6',
+              type: 'rules',
+              title: '约稿须知 & 版权说明',
+              items: [
+                '默认价位为【非商用私稿】，仅可个人收藏、作头像或自印少量（≤20份）无料赠送。',
+                '商用 / 直播 / Vup 使用价格 ×2，买断不展示价格 ×3（需提前说明）。',
+                '成图默认打水印用于画师个人作品集展示，如需厚码或暂缓公开请提前告知。',
+                '动笔出草稿后非画师原因退单，定金不予退还；进入成图阶段后不支持大改动作与构图。',
+                '工作时间为每日 10:00 - 22:00，看到消息会尽快回复！'
+              ]
+            }
+          ]
+        }
+      ]
+    };
+
+    let state = loadState();
+    let activeTab = 'style';
+    let currentPageIdx = 0;
+    let selectedBlockId = state.pages[0]?.blocks[0]?.id || null;
+
+    function uid() {
+      return 'id_' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('artist_commission_sheet_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.pages) && parsed.pages.length > 0) {
+            return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('artist_commission_sheet_v1', JSON.stringify(state));
+      } catch (e) {
+        // 图片过多超出 localStorage 容量时静默忽略，内存依然保留
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escBr(str) {
+      return esc(str).replace(/\n/g, '<br>');
+    }
+
+    function findBlockLocation(blockId) {
+      for (let p = 0; p < state.pages.length; p++) {
+        const idx = state.pages[p].blocks.findIndex(b => b.id === blockId);
+        if (idx !== -1) return { pageIdx: p, blockIdx: idx, block: state.pages[p].blocks[idx] };
+      }
+      return null;
+    }
+
+    // 切换左侧选项卡
+    function switchTab(tab) {
+      activeTab = tab;
+      document.getElementById('tab-style').classList.toggle('active', tab === 'style');
+      document.getElementById('tab-content').classList.toggle('active', tab === 'content');
+      renderSidebar();
+    }
+
+    // 渲染左侧面板
+    function renderSidebar() {
+      const container = document.getElementById('sidebar-body');
+      if (activeTab === 'style') {
+        container.innerHTML = `
+          <div class="section-group">
+            <div class="group-title">🎨 清爽配色方案</div>
+            <div class="theme-chips">
+              ${THEMES.map(t => `
+                <button class="theme-chip ${state.theme === t.id ? 'active' : ''}" onclick="applyTheme('${t.id}')">
+                  <span class="swatch" style="background: linear-gradient(135deg, ${t.bg} 50%, ${t.accent} 50%)"></span>
+                  <span>${t.name}</span>
+                </button>
+              `).join('')}
+            </div>
+            <div class="grid-2" style="margin-top:10px;">
+              <div>
+                <label class="form-label">背景颜色</label>
+                <input type="color" class="form-input" style="height:34px;padding:2px;" value="${esc(state.bgColor)}" oninput="updateStyle('bgColor', this.value)" />
+              </div>
+              <div>
+                <label class="form-label">主题点缀色</label>
+                <input type="color" class="form-input" style="height:34px;padding:2px;" value="${esc(state.accentColor)}" oninput="updateStyle('accentColor', this.value)" />
+              </div>
+            </div>
+          </div>
+
+          <div class="section-group">
+            <div class="group-title">✨ 背景底纹 & 卡片装饰</div>
+            <div class="form-row">
+              <label class="form-label">背景底纹</label>
+              <div class="pill-group">
+                ${[
+                  ['grid', '极细网格'],
+                  ['dots', '清新波点'],
+                  ['stripes', '柔和斜纹'],
+                  ['solid', '纯色留白']
+                ].map(([val, label]) => `
+                  <button class="pill-opt ${state.pattern === val ? 'active' : ''}" onclick="updateStyle('pattern', '${val}', true)">${label}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">卡片外观</label>
+              <div class="pill-group">
+                ${[
+                  ['shadow', '柔和阴影'],
+                  ['border', '极细描边'],
+                  ['tape', '和纸胶带'],
+                  ['dashed', '手账虚线']
+                ].map(([val, label]) => `
+                  <button class="pill-opt ${state.cardStyle === val ? 'active' : ''}" onclick="updateStyle('cardStyle', '${val}', true)">${label}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">标题小装饰符</label>
+              <div class="pill-group">
+                ${[
+                  ['✦', '✦ 四角星'],
+                  ['✿', '✿ 小花'],
+                  ['☁', '☁ 云朵'],
+                  ['★', '★ 星星'],
+                  ['', '无装饰']
+                ].map(([val, label]) => `
+                  <button class="pill-opt ${state.decoIcon === val ? 'active' : ''}" onclick="updateStyle('decoIcon', '${val}', true)">${label}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="section-group">
+            <div class="group-title">📐 排版与字体</div>
+            <div class="form-row">
+              <label class="form-label">分页比例（仅影响“分页导出”与预览）</label>
+              <div class="pill-group">
+                <button class="pill-opt ${state.layoutMode === 'compact' ? 'active' : ''}" onclick="updateStyle('layoutMode', 'compact', true)">自适应紧凑（推荐长图）</button>
+                <button class="pill-opt ${state.layoutMode === 'card34' ? 'active' : ''}" onclick="updateStyle('layoutMode', 'card34', true)">3:4 比例卡片（推荐小红书）</button>
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">字体风格</label>
+              <div class="pill-group">
+                <button class="pill-opt ${state.fontStyle === 'sans' ? 'active' : ''}" onclick="updateStyle('fontStyle', 'sans', true)">现代圆润无衬线</button>
+                <button class="pill-opt ${state.fontStyle === 'serif' ? 'active' : ''}" onclick="updateStyle('fontStyle', 'serif', true)">清新文艺衬线体</button>
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">页脚寄语</label>
+              <input type="text" class="form-input" value="${esc(state.footerText)}" oninput="updateStyle('footerText', this.value)" />
+            </div>
+          </div>
+
+          <div class="section-group">
+            <div class="group-title">🛡️ 例图防盗水印</div>
+            <div class="form-row">
+              <label class="form-label">水印文字（留空则不显示水印）</label>
+              <input type="text" class="form-input" value="${esc(state.watermarkText)}" oninput="updateStyle('watermarkText', this.value)" placeholder="例如：@你的笔名 约稿例图" />
+            </div>
+            <div class="form-row">
+              <label class="form-label">水印透明度：<span id="wm-opacity-val">${Math.round(state.watermarkOpacity * 100)}%</span></label>
+              <input type="range" min="0" max="0.45" step="0.02" style="width:100%" value="${state.watermarkOpacity}"
+                oninput="document.getElementById('wm-opacity-val').textContent=Math.round(this.value*100)+'%'; updateStyle('watermarkOpacity', parseFloat(this.value))" />
+            </div>
+          </div>
+
+          <div style="text-align:center; padding-top:4px;">
+            <button class="btn btn-danger btn-sm" onclick="resetToDefault()">↺ 恢复默认模板</button>
+          </div>
+        `;
+      } else {
+        // 内容编辑 Tab
+        const page = state.pages[currentPageIdx] || state.pages[0];
+        const loc = selectedBlockId ? findBlockLocation(selectedBlockId) : null;
+        const activeBlock = (loc && loc.pageIdx === currentPageIdx) ? loc.block : (page.blocks[0] || null);
+        if (activeBlock) selectedBlockId = activeBlock.id;
+
+        container.innerHTML = `
+          <div class="section-group">
+            <div class="group-title">
+              <span>📄 第 ${currentPageIdx + 1} 页的板块</span>
+              <span style="font-weight:400;color:#6b7280;">点击可编辑</span>
+            </div>
+            <div>
+              ${page.blocks.length === 0 ? '<div style="font-size:12px;color:#9ca3af;padding:8px 0;">当前页暂无板块，请在下方添加</div>' : ''}
+              ${page.blocks.map((b, idx) => `
+                <div class="block-list-item ${activeBlock && activeBlock.id === b.id ? 'active' : ''}" onclick="selectBlock('${b.id}')">
+                  <span style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${getBlockLabel(b)}</span>
+                  <div class="block-item-actions" onclick="event.stopPropagation()">
+                    <button class="icon-btn" title="上移" onclick="moveBlock('${b.id}', -1)">↑</button>
+                    <button class="icon-btn" title="下移" onclick="moveBlock('${b.id}', 1)">↓</button>
+                    <button class="icon-btn" title="移至下一页" onclick="moveBlockPage('${b.id}', 1)">⇥</button>
+                    <button class="icon-btn del" title="删除" onclick="deleteBlock('${b.id}')">✕</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <div style="margin-top:10px;">
+              <div class="form-label">+ 向当前页添加板块：</div>
+              <div class="pill-group">
+                <button class="btn btn-sm" onclick="addBlock('tier')">+ 价目&例图</button>
+                <button class="btn btn-sm" onclick="addBlock('rules')">+ 须知条款</button>
+                <button class="btn btn-sm" onclick="addBlock('tags')">+ 偏好雷点</button>
+                <button class="btn btn-sm" onclick="addBlock('workflow')">+ 约稿流程</button>
+                <button class="btn btn-sm" onclick="addBlock('profile')">+ 画师名片</button>
+              </div>
+            </div>
+          </div>
+
+          ${activeBlock ? renderBlockEditorHTML(activeBlock) : ''}
+        `;
+      }
+    }
+
+    function getBlockLabel(b) {
+      if (b.type === 'profile') return '👤 名片：' + (b.name || '未命名');
+      if (b.type === 'tags') return '🏷️ 标签：' + (b.title || '偏好与雷点');
+      if (b.type === 'tier') return '🖼️ 价目：' + (b.title || '未命名档位');
+      if (b.type === 'workflow') return '🔄 流程：' + (b.title || '约稿流程');
+      if (b.type === 'rules') return '📜 须知：' + (b.title || '约稿须知');
+      return '板块';
+    }
+
+    function renderBlockEditorHTML(b) {
+      let inner = '';
+      if (b.type === 'profile') {
+        inner = `
+          <div class="form-row">
+            <label class="form-label">画师头像</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="btn btn-sm" onclick="document.getElementById('avatar-upload').click()">上传头像</button>
+              ${b.avatar ? `<button class="btn btn-sm btn-danger" onclick="clearAvatar('${b.id}')">清除</button>` : ''}
+              <input type="file" id="avatar-upload" accept="image/*" style="display:none" onchange="handleAvatarUpload(event, '${b.id}')" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">标题 / 画师笔名</label>
+            <input type="text" class="form-input" value="${esc(b.name)}" oninput="updateBlockField('${b.id}', 'name', this.value)" />
+          </div>
+          <div class="grid-2 form-row">
+            <div>
+              <label class="form-label">接稿状态文字</label>
+              <input type="text" class="form-input" value="${esc(b.badgeText)}" oninput="updateBlockField('${b.id}', 'badgeText', this.value)" />
+            </div>
+            <div>
+              <label class="form-label">状态颜色</label>
+              <select class="form-select" onchange="updateBlockField('${b.id}', 'badgeType', this.value)">
+                <option value="open" ${b.badgeType === 'open' ? 'selected' : ''}>🟢 接稿中</option>
+                <option value="wait" ${b.badgeType === 'wait' ? 'selected' : ''}>🟡 排单中</option>
+                <option value="closed" ${b.badgeType === 'closed' ? 'selected' : ''}>🔴 已截稿</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">个人简介</label>
+            <textarea class="form-textarea" oninput="updateBlockField('${b.id}', 'bio', this.value)">${esc(b.bio)}</textarea>
+          </div>
+          <div class="form-row">
+            <div class="group-title">
+              <span>联系方式</span>
+              <button class="btn btn-sm" onclick="addContact('${b.id}')">+ 添加</button>
+            </div>
+            ${b.contacts.map((c, i) => `
+              <div class="grid-2" style="margin-bottom:6px; grid-template-columns: 80px 1fr 26px; align-items:center;">
+                <input type="text" class="form-input" value="${esc(c.label)}" placeholder="平台" oninput="updateContact('${b.id}', ${i}, 'label', this.value)" />
+                <input type="text" class="form-input" value="${esc(c.value)}" placeholder="账号" oninput="updateContact('${b.id}', ${i}, 'value', this.value)" />
+                <button class="icon-btn del" onclick="deleteContact('${b.id}', ${i})">✕</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (b.type === 'tags') {
+        inner = `
+          <div class="form-row">
+            <label class="form-label">板块标题</label>
+            <input type="text" class="form-input" value="${esc(b.title)}" oninput="updateBlockField('${b.id}', 'title', this.value)" />
+          </div>
+          <div class="form-row">
+            <label class="form-label">左栏标题（擅长/偏好）</label>
+            <input type="text" class="form-input" value="${esc(b.likeTitle)}" oninput="updateBlockField('${b.id}', 'likeTitle', this.value)" />
+          </div>
+          <div class="form-row">
+            <label class="form-label">擅长标签（用中文或英文逗号隔开）</label>
+            <textarea class="form-textarea" oninput="updateTagsList('${b.id}', 'likes', this.value)">${esc(b.likes.join('，'))}</textarea>
+          </div>
+          <div class="form-row">
+            <label class="form-label">右栏标题（雷点/婉拒）</label>
+            <input type="text" class="form-input" value="${esc(b.dislikeTitle)}" oninput="updateBlockField('${b.id}', 'dislikeTitle', this.value)" />
+          </div>
+          <div class="form-row">
+            <label class="form-label">雷点标签（用中文或英文逗号隔开）</label>
+            <textarea class="form-textarea" oninput="updateTagsList('${b.id}', 'dislikes', this.value)">${esc(b.dislikes.join('，'))}</textarea>
+          </div>
+        `;
+      } else if (b.type === 'tier') {
+        inner = `
+          <div class="grid-2 form-row">
+            <div>
+              <label class="form-label">稿件类型名称</label>
+              <input type="text" class="form-input" value="${esc(b.title)}" oninput="updateBlockField('${b.id}', 'title', this.value)" />
+            </div>
+            <div>
+              <label class="form-label">价格</label>
+              <input type="text" class="form-input" value="${esc(b.price)}" oninput="updateBlockField('${b.id}', 'price', this.value)" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">工期 / 规格标签</label>
+            <input type="text" class="form-input" value="${esc(b.turnaround)}" oninput="updateBlockField('${b.id}', 'turnaround', this.value)" />
+          </div>
+          <div class="form-row">
+            <label class="form-label">详细说明</label>
+            <textarea class="form-textarea" oninput="updateBlockField('${b.id}', 'desc', this.value)">${esc(b.desc)}</textarea>
+          </div>
+          <div class="form-row">
+            <label class="form-label">例图排列方式</label>
+            <div class="pill-group">
+              ${[1, 2, 3].map(n => `
+                <button class="pill-opt ${b.cols === n ? 'active' : ''}" onclick="updateBlockField('${b.id}', 'cols', ${n}, true)">${n} 列展示</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="group-title">
+              <span>上传例图（可多选）</span>
+              <button class="btn btn-sm btn-soft" onclick="document.getElementById('tier-img-upload').click()">+ 上传图片</button>
+              <input type="file" id="tier-img-upload" accept="image/*" multiple style="display:none" onchange="handleTierImagesUpload(event, '${b.id}')" />
+            </div>
+            ${b.images.length > 0 ? `
+              <div class="thumb-grid">
+                ${b.images.map((img, i) => `
+                  <div class="thumb-item">
+                    <img src="${img.src}" />
+                    <button class="thumb-del" onclick="deleteTierImage('${b.id}', ${i})">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : '<div style="font-size:12px;color:#9ca3af;">暂未上传例图，当前展示占位框</div>'}
+          </div>
+        `;
+      } else if (b.type === 'workflow') {
+        inner = `
+          <div class="form-row">
+            <label class="form-label">板块标题</label>
+            <input type="text" class="form-input" value="${esc(b.title)}" oninput="updateBlockField('${b.id}', 'title', this.value)" />
+          </div>
+          <div class="group-title">
+            <span>流程步骤</span>
+            <button class="btn btn-sm" onclick="addStep('${b.id}')">+ 加一步</button>
+          </div>
+          ${b.steps.map((s, i) => `
+            <div class="sub-item-card">
+              <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
+                <span style="font-size:12px;font-weight:700;color:#6b7280;">0${i + 1}</span>
+                <input type="text" class="form-input" value="${esc(s.title)}" placeholder="步骤名" oninput="updateStep('${b.id}', ${i}, 'title', this.value)" />
+                <button class="icon-btn del" onclick="deleteStep('${b.id}', ${i})">✕</button>
+              </div>
+              <input type="text" class="form-input" value="${esc(s.desc)}" placeholder="步骤说明" oninput="updateStep('${b.id}', ${i}, 'desc', this.value)" />
+            </div>
+          `).join('')}
+        `;
+      } else if (b.type === 'rules') {
+        inner = `
+          <div class="form-row">
+            <label class="form-label">板块标题</label>
+            <input type="text" class="form-input" value="${esc(b.title)}" oninput="updateBlockField('${b.id}', 'title', this.value)" />
+          </div>
+          <div class="form-row">
+            <label class="form-label">条款内容（每一行自动变成一条须知）</label>
+            <textarea class="form-textarea" style="min-height:170px;" oninput="updateRulesItems('${b.id}', this.value)">${esc(b.items.join('\n'))}</textarea>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="editor-box">
+          <div class="group-title">✏️ 正在编辑：${esc(getBlockLabel(b))}</div>
+          ${inner}
+        </div>
+      `;
+    }
+
+    // 渲染右侧画布与分页标签
+    function renderPreview() {
+      // 页签
+      const pageTabs = document.getElementById('page-tabs');
+      pageTabs.innerHTML = state.pages.map((p, idx) => `
+        <button class="page-pill ${idx === currentPageIdx ? 'active' : ''}" onclick="switchPage(${idx})">第 ${idx + 1} 页</button>
+      `).join('');
+
+      const area = document.getElementById('export-canvas-area');
+      const totalPages = state.pages.length;
+
+      area.innerHTML = state.pages.map((page, pIdx) => {
+        const blocksHTML = page.blocks.map(b => renderSheetBlock(b)).join('');
+        return `
+          <div class="sheet-page pattern-${state.pattern} font-${state.fontStyle} ${state.layoutMode === 'card34' ? 'mode-34' : ''}"
+               style="background-color: ${esc(state.bgColor)};"
+               data-page-index="${pIdx}">
+            <div class="sheet-blocks">
+              ${blocksHTML || '<div class="sheet-block style-dashed" style="text-align:center;color:#94a3b8;padding:48px 20px;">此分页暂无内容，请在左侧“页面与内容”中添加板块</div>'}
+            </div>
+            <div class="page-footer">
+              <span>${esc(state.footerText)}</span>
+              <span>${state.showPageNum ? `0${pIdx + 1} / 0${totalPages}` : ''}</span>
+            </div>
+          </div>
+        `;
+      }).join('') + `<div class="long-export-footer font-${state.fontStyle}" style="background-color:${esc(state.bgColor)};">${esc(state.footerText)}</div>`;
+
+      // 确保长图模式底纹连续
+      area.className = `pattern-${state.pattern}`;
+      area.style.backgroundColor = state.bgColor;
+    }
+
+    function renderSheetBlock(b) {
+      const isSelected = b.id === selectedBlockId;
+      const tapeHTML = state.cardStyle === 'tape' ? `<div class="washi-tape" style="background:${esc(state.accentColor)}"></div>` : '';
+      const toolsHTML = `
+        <div class="block-hover-tools" data-html2canvas-ignore="true">
+          <button class="icon-btn" title="上移" onclick="event.stopPropagation(); moveBlock('${b.id}', -1)">↑</button>
+          <button class="icon-btn" title="下移" onclick="event.stopPropagation(); moveBlock('${b.id}', 1)">↓</button>
+          <button class="icon-btn del" title="删除" onclick="event.stopPropagation(); deleteBlock('${b.id}')">✕</button>
+        </div>
+      `;
+
+      let content = '';
+      if (b.type === 'profile') {
+        const avatarStyle = b.avatar ? `background-image:url('${b.avatar}')` : '';
+        content = `
+          <div class="profile-wrap">
+            <div class="avatar-box" style="${avatarStyle}">${b.avatar ? '' : '🎨'}</div>
+            <div class="profile-main">
+              <div class="profile-top">
+                <div class="artist-name">${esc(b.name)}</div>
+                ${b.badgeText ? `
+                  <span class="status-pill status-${esc(b.badgeType)}">
+                    <span class="status-dot"></span>
+                    <span>${esc(b.badgeText)}</span>
+                  </span>
+                ` : ''}
+              </div>
+              <div class="artist-bio">${escBr(b.bio)}</div>
+              <div class="contact-list">
+                ${b.contacts.map(c => `
+                  <div class="contact-chip"><b>${esc(c.label)}</b>${esc(c.value)}</div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (b.type === 'tags') {
+        content = `
+          <div class="block-heading">
+            <div class="block-heading-left">
+              <span class="heading-bar" style="background:${esc(state.accentColor)}"></span>
+              <span>${esc(b.title)}</span>
+              ${state.decoIcon ? `<span class="deco-mark" style="color:${esc(state.accentColor)}">${esc(state.decoIcon)}</span>` : ''}
+            </div>
+          </div>
+          <div class="tags-columns">
+            <div class="tag-col-box">
+              <div class="tag-col-title">${esc(b.likeTitle)}</div>
+              <div class="tag-wrap">
+                ${b.likes.map(t => `<span class="tag-pill tag-like">${esc(t)}</span>`).join('')}
+              </div>
+            </div>
+            <div class="tag-col-box" style="background:#fff5f6;">
+              <div class="tag-col-title" style="color:#9f1239;">${esc(b.dislikeTitle)}</div>
+              <div class="tag-wrap">
+                ${b.dislikes.map(t => `<span class="tag-pill tag-dislike">${esc(t)}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (b.type === 'tier') {
+        const wmText = (state.watermarkText || '').trim();
+        const wmHTML = (wmText && state.watermarkOpacity > 0) ? `
+          <div class="watermark-overlay" style="opacity:${state.watermarkOpacity};">
+            ${Array.from({ length: 8 }).map(() => `<span class="watermark-item">${esc(wmText)}</span>`).join('')}
+          </div>
+        ` : '';
+
+        let galleryHTML = '';
+        if (b.images.length > 0) {
+          galleryHTML = b.images.map(img => `
+            <div class="art-card">
+              <img src="${img.src}" alt="例图" />
+              ${wmHTML}
+            </div>
+          `).join('');
+        } else {
+          const placeholderCount = b.cols || 2;
+          galleryHTML = Array.from({ length: placeholderCount }).map((_, idx) => `
+            <div class="art-placeholder">
+              <span style="font-size:20px;">🖼️</span>
+              <span>例图展示位 ${idx + 1}（点击左侧上传）</span>
+            </div>
+          `).join('');
+        }
+
+        content = `
+          <div class="block-heading">
+            <div class="block-heading-left">
+              <span class="heading-bar" style="background:${esc(state.accentColor)}"></span>
+              <span>${esc(b.title)}</span>
+              ${state.decoIcon ? `<span class="deco-mark" style="color:${esc(state.accentColor)}">${esc(state.decoIcon)}</span>` : ''}
+            </div>
+            <div class="tier-header-right">
+              <span class="tier-price" style="color:${esc(state.accentColor)}">${esc(b.price)}</span>
+            </div>
+          </div>
+          ${b.turnaround ? `<div class="tier-meta">${esc(b.turnaround)}</div>` : ''}
+          ${b.desc ? `<div class="tier-desc">${escBr(b.desc)}</div>` : ''}
+          <div class="gallery-grid gallery-cols-${b.cols || 2}">
+            ${galleryHTML}
+          </div>
+        `;
+      } else if (b.type === 'workflow') {
+        content = `
+          <div class="block-heading">
+            <div class="block-heading-left">
+              <span class="heading-bar" style="background:${esc(state.accentColor)}"></span>
+              <span>${esc(b.title)}</span>
+              ${state.decoIcon ? `<span class="deco-mark" style="color:${esc(state.accentColor)}">${esc(state.decoIcon)}</span>` : ''}
+            </div>
+          </div>
+          <div class="workflow-grid" style="grid-template-columns: repeat(${Math.min(Math.max(b.steps.length, 1), 4)}, 1fr);">
+            ${b.steps.map((s, idx) => `
+              <div class="step-card">
+                <span class="step-num" style="background:${esc(state.accentColor)}">STEP 0${idx + 1}</span>
+                <div class="step-title">${esc(s.title)}</div>
+                <div class="step-desc">${esc(s.desc)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (b.type === 'rules') {
+        content = `
+          <div class="block-heading">
+            <div class="block-heading-left">
+              <span class="heading-bar" style="background:${esc(state.accentColor)}"></span>
+              <span>${esc(b.title)}</span>
+              ${state.decoIcon ? `<span class="deco-mark" style="color:${esc(state.accentColor)}">${esc(state.decoIcon)}</span>` : ''}
+            </div>
+          </div>
+          <ul class="rules-list">
+            ${b.items.map(item => `
+              <li>
+                <span class="rules-bullet" style="background:${esc(state.accentColor)}"></span>
+                <span>${esc(item)}</span>
+              </li>
+            `).join('')}
+          </ul>
+        `;
+      }
+
+      return `
+        <div class="sheet-block style-${state.cardStyle} ${isSelected ? 'is-selected' : ''}" onclick="clickBlockOnCanvas('${b.id}')">
+          ${tapeHTML}
+          ${toolsHTML}
+          ${content}
+        </div>
+      `;
+    }
+
+    // 交互函数
+    function applyTheme(themeId) {
+      const t = THEMES.find(x => x.id === themeId);
+      if (!t) return;
+      state.theme = t.id;
+      state.bgColor = t.bg;
+      state.accentColor = t.accent;
+      saveState();
+      renderSidebar();
+      renderPreview();
+    }
+
+    function updateStyle(key, val, rerenderSidebar = false) {
+      state[key] = val;
+      if (key === 'bgColor' || key === 'accentColor') state.theme = 'custom';
+      saveState();
+      if (rerenderSidebar) renderSidebar();
+      renderPreview();
+    }
+
+    function switchPage(idx) {
+      currentPageIdx = idx;
+      const first = state.pages[idx]?.blocks[0];
+      selectedBlockId = first ? first.id : null;
+      renderPreview();
+      if (activeTab === 'content') renderSidebar();
+    }
+
+    function addPage() {
+      state.pages.push({ id: uid(), blocks: [] });
+      currentPageIdx = state.pages.length - 1;
+      selectedBlockId = null;
+      saveState();
+      renderPreview();
+      switchTab('content');
+      showToast('已新建第 ' + state.pages.length + ' 页');
+    }
+
+    function deleteCurrentPage() {
+      if (state.pages.length <= 1) {
+        showToast('至少需要保留 1 页哦');
+        return;
+      }
+      if (!confirm(`确定删除第 ${currentPageIdx + 1} 页吗？`)) return;
+      state.pages.splice(currentPageIdx, 1);
+      if (currentPageIdx >= state.pages.length) currentPageIdx = state.pages.length - 1;
+      selectedBlockId = state.pages[currentPageIdx]?.blocks[0]?.id || null;
+      saveState();
+      renderPreview();
+      renderSidebar();
+    }
+
+    function clickBlockOnCanvas(blockId) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      currentPageIdx = loc.pageIdx;
+      selectedBlockId = blockId;
+      switchTab('content');
+      renderPreview();
+    }
+
+    function selectBlock(blockId) {
+      selectedBlockId = blockId;
+      renderSidebar();
+      renderPreview();
+    }
+
+    function addBlock(type) {
+      const page = state.pages[currentPageIdx];
+      let newBlock;
+      if (type === 'profile') {
+        newBlock = {
+          id: uid(), type: 'profile', avatar: '', name: '画师笔名', badgeText: '接稿中 OPEN', badgeType: 'open',
+          bio: '这里是画师简介与接稿方向说明~', contacts: [{ label: 'QQ', value: '123456' }]
+        };
+      } else if (type === 'tags') {
+        newBlock = {
+          id: uid(), type: 'tags', title: '偏好与婉拒', likeTitle: '♥ 擅长', likes: ['日系', '少女'],
+          dislikeTitle: '✕ 婉拒', dislikes: ['急单', '写实']
+        };
+      } else if (type === 'tier') {
+        newBlock = {
+          id: uid(), type: 'tier', title: '新稿件档位', price: '¥ 200', turnaround: '工期 7 天',
+          desc: '请填写该档位的绘制内容、尺寸与加价说明。', cols: 2, images: []
+        };
+      } else if (type === 'workflow') {
+        newBlock = {
+          id: uid(), type: 'workflow', title: '约稿流程',
+          steps: [
+            { title: '沟通需求', desc: '确认设定与排单' },
+            { title: '支付定金', desc: '付款后开始绘制' },
+            { title: '确认成图', desc: '付尾款交付原图' }
+          ]
+        };
+      } else {
+        newBlock = {
+          id: uid(), type: 'rules', title: '约稿须知',
+          items: ['默认私稿价，商用需 ×2，买断 ×3。', '草稿阶段可修改 2 次，成图仅微调。']
+        };
+      }
+      page.blocks.push(newBlock);
+      selectedBlockId = newBlock.id;
+      saveState();
+      renderSidebar();
+      renderPreview();
+    }
+
+    function moveBlock(blockId, dir) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      const arr = state.pages[loc.pageIdx].blocks;
+      const target = loc.blockIdx + dir;
+      if (target < 0 || target >= arr.length) return;
+      [arr[loc.blockIdx], arr[target]] = [arr[target], arr[loc.blockIdx]];
+      saveState();
+      renderSidebar();
+      renderPreview();
+    }
+
+    function moveBlockPage(blockId, dir) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      let targetPage = (loc.pageIdx + dir + state.pages.length) % state.pages.length;
+      if (targetPage === loc.pageIdx) {
+        showToast('当前只有 1 页，可点击右上角“新建分页”');
+        return;
+      }
+      const [blk] = state.pages[loc.pageIdx].blocks.splice(loc.blockIdx, 1);
+      state.pages[targetPage].blocks.push(blk);
+      currentPageIdx = targetPage;
+      selectedBlockId = blk.id;
+      saveState();
+      renderSidebar();
+      renderPreview();
+      showToast(`已移动至第 ${targetPage + 1} 页`);
+    }
+
+    function deleteBlock(blockId) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      state.pages[loc.pageIdx].blocks.splice(loc.blockIdx, 1);
+      if (selectedBlockId === blockId) {
+        selectedBlockId = state.pages[loc.pageIdx].blocks[0]?.id || null;
+      }
+      saveState();
+      renderSidebar();
+      renderPreview();
+    }
+
+    function updateBlockField(blockId, field, value, rerenderSidebar = false) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      loc.block[field] = value;
+      saveState();
+      if (rerenderSidebar) renderSidebar();
+      renderPreview();
+    }
+
+    function addContact(blockId) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      loc.block.contacts.push({ label: '平台', value: '账号' });
+      saveState(); renderSidebar(); renderPreview();
+    }
+    function updateContact(blockId, idx, key, val) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      loc.block.contacts[idx][key] = val;
+      saveState(); renderPreview();
+    }
+    function deleteContact(blockId, idx) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      loc.block.contacts.splice(idx, 1);
+      saveState(); renderSidebar(); renderPreview();
+    }
+
+    function updateTagsList(blockId, key, val) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      loc.block[key] = val.split(/[，,]/).map(s => s.trim()).filter(Boolean);
+      saveState(); renderPreview();
+    }
+
+    function addStep(blockId) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      loc.block.steps.push({ title: '新步骤', desc: '填写说明' });
+      saveState(); renderSidebar(); renderPreview();
+    }
+    function updateStep(blockId, idx, key, val) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      loc.block.steps[idx][key] = val;
+      saveState(); renderPreview();
+    }
+    function deleteStep(blockId, idx) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      loc.block.steps.splice(idx, 1);
+      saveState(); renderSidebar(); renderPreview();
+    }
+
+    function updateRulesItems(blockId, val) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      loc.block.items = val.split('\n').map(s => s.trim()).filter(Boolean);
+      saveState(); renderPreview();
+    }
+
+    // 图片压缩转 DataURL（本地处理，保持高清同时防卡顿）
+    function compressImage(file, maxWidth = 1300) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round(h * (maxWidth / w));
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/webp', 0.9));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleAvatarUpload(event, blockId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImage(file, 450);
+        updateBlockField(blockId, 'avatar', dataUrl, true);
+        showToast('头像已更新');
+      } catch (e) {
+        showToast('图片读取失败');
+      }
+    }
+
+    function clearAvatar(blockId) {
+      updateBlockField(blockId, 'avatar', '', true);
+    }
+
+    async function handleTierImagesUpload(event, blockId) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      showToast('正在处理例图...');
+      for (const f of files) {
+        try {
+          const src = await compressImage(f, 1300);
+          loc.block.images.push({ src });
+        } catch (e) {}
+      }
+      saveState();
+      renderSidebar();
+      renderPreview();
+      event.target.value = '';
+      showToast(`已添加 ${files.length} 张例图`);
+    }
+
+    function deleteTierImage(blockId, idx) {
+      const loc = findBlockLocation(blockId);
+      if (!loc) return;
+      loc.block.images.splice(idx, 1);
+      saveState();
+      renderSidebar();
+      renderPreview();
+    }
+
+    // 导出整体长图
+    async function exportWhole() {
+      if (typeof html2canvas === 'undefined') {
+        alert('截图组件尚未加载完成，请检查网络或刷新重试。');
+        return;
+      }
+      const btn = document.getElementById('btn-export-whole');
+      btn.disabled = true;
+      btn.textContent = '⏳ 生成中...';
+
+      const prevSelected = selectedBlockId;
+      selectedBlockId = null;
+      renderPreview();
+
+      const area = document.getElementById('export-canvas-area');
+      area.classList.add('long-export-mode');
+
+      try {
+        await new Promise(r => setTimeout(r, 120));
+        const canvas = await html2canvas(area, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: state.bgColor
+        });
+        downloadDataUrl(canvas.toDataURL('image/png'), '约稿须知_整体长图.png');
+        showToast('整体长图导出成功！');
+      } catch (err) {
+        console.error(err);
+        showToast('导出失败，请重试');
+      } finally {
+        area.classList.remove('long-export-mode');
+        selectedBlockId = prevSelected;
+        renderPreview();
+        btn.disabled = false;
+        btn.textContent = '🖼️ 导出整体长图';
+      }
+    }
+
+    // 分页导出
+    async function exportPages() {
+      if (typeof html2canvas === 'undefined') {
+        alert('截图组件尚未加载完成，请检查网络或刷新重试。');
+        return;
+      }
+      const btn = document.getElementById('btn-export-pages');
+      btn.disabled = true;
+      btn.textContent = '⏳ 生成中...';
+
+      const prevSelected = selectedBlockId;
+      selectedBlockId = null;
+      renderPreview();
+
+      const pageEls = Array.from(document.querySelectorAll('.sheet-page'));
+      try {
+        await new Promise(r => setTimeout(r, 120));
+        if (typeof JSZip !== 'undefined' && pageEls.length > 1) {
+          const zip = new JSZip();
+          for (let i = 0; i < pageEls.length; i++) {
+            const canvas = await html2canvas(pageEls[i], {
+              scale: 2,
+              useCORS: true,
+              backgroundColor: state.bgColor
+            });
+            const base64 = canvas.toDataURL('image/png').split(',')[1];
+            zip.file(`约稿须知_第${i + 1}页.png`, base64, { base64: true });
+          }
+          const blob = await zip.generateAsync({ type: 'blob' });
+          const url = URL.createObjectURL(blob);
+          downloadDataUrl(url, '约稿须知_分页图片.zip');
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+          showToast(`已打包导出 ${pageEls.length} 张分页图片！`);
+        } else {
+          for (let i = 0; i < pageEls.length; i++) {
+            const canvas = await html2canvas(pageEls[i], {
+              scale: 2,
+              useCORS: true,
+              backgroundColor: state.bgColor
+            });
+            downloadDataUrl(canvas.toDataURL('image/png'), `约稿须知_第${i + 1}页.png`);
+            await new Promise(r => setTimeout(r, 250));
+          }
+          showToast('分页图片导出成功！');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('分页导出失败，请重试');
+      } finally {
+        selectedBlockId = prevSelected;
+        renderPreview();
+        btn.disabled = false;
+        btn.textContent = '📑 分页导出';
+      }
+    }
+
+    function downloadDataUrl(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function exportConfig() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      downloadDataUrl(url, '约稿须知配置备份.json');
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      showToast('配置备份已下载');
+    }
+
+    function importConfig(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.pages)) {
+            state = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+            currentPageIdx = 0;
+            selectedBlockId = state.pages[0]?.blocks[0]?.id || null;
+            saveState();
+            renderSidebar();
+            renderPreview();
+            showToast('配置已导入！');
+          } else {
+            showToast('配置文件格式不正确');
+          }
+        } catch (err) {
+          showToast('无法解析该配置文件');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function resetToDefault() {
+      if (!confirm('确定恢复默认模板吗？当前修改的内容和图片将被清空（建议先点右上角“保存配置”）。')) return;
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      currentPageIdx = 0;
+      selectedBlockId = state.pages[0]?.blocks[0]?.id || null;
+      saveState();
+      renderSidebar();
+      renderPreview();
+      showToast('已恢复默认模板');
+    }
+
+    function togglePreviewOnly() {
+      document.body.classList.toggle('preview-only');
+      const isPreview = document.body.classList.contains('preview-only');
+      document.getElementById('btn-preview-mode').textContent = isPreview ? '✏️ 返回编辑' : '👁️ 纯享预览';
+    }
+
+    // 初始化
+    renderSidebar();
+    renderPreview();
+  </script>
+</body>
+</html>
