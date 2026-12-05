@@ -3,9 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>画师约稿须知 & 例图展示生成器</title>
-  <script src="./html2canvas.min.js"></script>
-  <script src="./jszip.min.js"></script>
+  <title>画师约稿须知 & 例图展示生成器（支持自定义素材）</title>
+  <script>
+    (function () {
+      function loadFallback(urls, check) {
+        return new Promise(function (resolve) {
+          if (check()) return resolve(true);
+          var i = 0;
+          function next() {
+            if (check()) return resolve(true);
+            if (i >= urls.length) return resolve(false);
+            var s = document.createElement('script');
+            s.src = urls[i++];
+            s.onload = function () { check() ? resolve(true) : next(); };
+            s.onerror = next;
+            document.head.appendChild(s);
+          }
+          next();
+        });
+      }
+      window._libsPromise = Promise.all([
+        loadFallback([
+          './html2canvas.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+          'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js',
+          'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'
+        ], function () { return typeof window.html2canvas !== 'undefined'; }),
+        loadFallback([
+          './jszip.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+          'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js',
+          'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
+        ], function () { return typeof window.JSZip !== 'undefined'; })
+      ]);
+    })();
+  </script>
   <style>
     :root {
       --ui-bg: #f4f6f9;
@@ -107,7 +139,7 @@
 
     /* 左侧编辑栏 */
     .sidebar {
-      width: 390px;
+      width: 400px;
       background: var(--ui-panel);
       border-right: 1px solid var(--ui-border);
       display: flex;
@@ -185,9 +217,7 @@
     }
     .form-textarea { resize: vertical; min-height: 68px; line-height: 1.5; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 
-    /* 主题色板按钮 */
     .theme-chips {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -216,7 +246,6 @@
       flex-shrink: 0;
     }
 
-    /* 选项胶囊 */
     .pill-group {
       display: flex;
       flex-wrap: wrap;
@@ -238,7 +267,6 @@
       font-weight: 600;
     }
 
-    /* 块列表 */
     .block-list-item {
       display: flex;
       align-items: center;
@@ -321,6 +349,29 @@
       line-height: 1;
     }
 
+    /* 贴纸小缩略列表 */
+    .sticker-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .sticker-chip {
+      width: 52px;
+      height: 52px;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 4px;
+      background: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .sticker-chip.active { border-color: var(--ui-primary); background: #eff6ff; }
+    .sticker-chip img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
     /* 右侧预览画布区 */
     .preview-area {
       flex: 1;
@@ -386,24 +437,32 @@
       border-radius: 6px;
       overflow: hidden;
     }
-    .sheet-page.mode-34 {
-      min-height: 1000px;
-    }
+    .sheet-page.mode-34 { min-height: 1000px; }
     .long-export-mode .sheet-page {
       box-shadow: none !important;
       border-radius: 0 !important;
       min-height: auto !important;
-      padding-top: 22px;
+      padding-top: 20px;
       padding-bottom: 18px;
     }
-    .long-export-mode .sheet-page:first-child {
-      padding-top: 34px;
+    .long-export-mode .sheet-page:first-child { padding-top: 34px; }
+    .long-export-mode .sheet-page:last-child { padding-bottom: 30px; }
+
+    /* 自定义背景层 */
+    .page-bg-pattern {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
     }
-    .long-export-mode .sheet-page:last-child {
-      padding-bottom: 30px;
+    .page-bg-image {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-position: center;
     }
 
-    /* 背景底纹 */
     .pattern-solid { background-image: none; }
     .pattern-grid {
       background-image:
@@ -428,15 +487,46 @@
     .font-sans { font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
     .font-serif { font-family: 'Songti SC', 'Noto Serif SC', 'STSong', 'SimSun', serif; }
 
+    /* 页面内容和自由贴纸容器（保持贴纸与卡片相对锁定） */
+    .sheet-page-inner {
+      position: relative;
+      z-index: 1;
+    }
+
     .sheet-blocks {
       display: flex;
       flex-direction: column;
       gap: 20px;
+      position: relative;
+    }
+
+    /* 自由贴纸 */
+    .canvas-sticker {
+      position: absolute;
+      cursor: move;
+      user-select: none;
+      touch-action: none;
+      transform-origin: center center;
+    }
+    .canvas-sticker img {
+      width: 100%;
+      height: auto;
+      display: block;
+      pointer-events: none;
+    }
+    .canvas-sticker:hover {
+      outline: 1.5px dashed rgba(59, 130, 246, 0.65);
+      outline-offset: 2px;
+    }
+    .canvas-sticker.is-selected {
+      outline: 2px dashed #3b82f6;
+      outline-offset: 3px;
     }
 
     /* 板块卡片 */
     .sheet-block {
       position: relative;
+      z-index: 2;
       background: rgba(255, 255, 255, 0.94);
       border-radius: 16px;
       padding: 22px 24px;
@@ -512,6 +602,12 @@
     .deco-mark {
       font-size: 14px;
       opacity: 0.85;
+    }
+    .deco-img-icon {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      display: inline-block;
     }
 
     /* 1. 名片头 */
@@ -640,10 +736,7 @@
       color: #475569;
       margin-bottom: 14px;
     }
-    .gallery-grid {
-      display: grid;
-      gap: 10px;
-    }
+    .gallery-grid { display: grid; gap: 10px; }
     .gallery-cols-1 { grid-template-columns: 1fr; }
     .gallery-cols-2 { grid-template-columns: 1fr 1fr; }
     .gallery-cols-3 { grid-template-columns: 1fr 1fr 1fr; }
@@ -753,6 +846,8 @@
 
     /* 页脚 */
     .page-footer {
+      position: relative;
+      z-index: 1;
       margin-top: 18px;
       padding-top: 10px;
       display: flex;
@@ -768,11 +863,10 @@
       text-align: center;
       font-size: 12px;
       color: #64748b;
-      padding: 8px 0 2px;
+      padding: 8px 0 12px;
     }
     .long-export-mode .long-export-footer { display: block; }
 
-    /* 提示 toast */
     .toast {
       position: fixed;
       bottom: 24px;
@@ -791,11 +885,10 @@
     }
     .toast.show { opacity: 1; }
 
-    /* 预览隐藏模式 */
     body.preview-only .sidebar { display: none; }
 
     @media (max-width: 1180px) {
-      .sidebar { width: 340px; }
+      .sidebar { width: 350px; }
     }
     @media (max-width: 900px) {
       .workspace { flex-direction: column; overflow: auto; }
@@ -805,11 +898,10 @@
   </style>
 </head>
 <body>
-  <!-- 顶部栏 -->
   <header class="topbar">
     <div class="topbar-left">
       <span>🎨 约稿须知 & 例图生成器</span>
-      <span class="topbar-badge">纯本地处理 · 清爽版</span>
+      <span class="topbar-badge">支持自定义装饰素材</span>
     </div>
     <div class="topbar-actions">
       <button class="btn" onclick="togglePreviewOnly()" id="btn-preview-mode">👁️ 纯享预览</button>
@@ -822,16 +914,14 @@
   </header>
 
   <div class="workspace">
-    <!-- 左侧控制面板 -->
     <aside class="sidebar">
       <div class="tabs">
-        <button class="tab-btn active" id="tab-style" onclick="switchTab('style')">✨ 外观装饰</button>
+        <button class="tab-btn active" id="tab-style" onclick="switchTab('style')">✨ 外观与贴纸</button>
         <button class="tab-btn" id="tab-content" onclick="switchTab('content')">📝 页面与内容</button>
       </div>
       <div class="sidebar-content" id="sidebar-body"></div>
     </aside>
 
-    <!-- 右侧实时画布 -->
     <main class="preview-area">
       <div class="preview-toolbar">
         <div class="page-tabs" id="page-tabs"></div>
@@ -861,10 +951,15 @@
       bgColor: '#eef6fc',
       accentColor: '#3b82f6',
       pattern: 'grid',
+      bgImage: '',
+      bgImageMode: 'cover',
+      bgImageTileSize: 220,
+      bgImageOpacity: 0.35,
       cardStyle: 'shadow',
       fontStyle: 'sans',
       layoutMode: 'compact',
       decoIcon: '✦',
+      decoImage: '',
       showPageNum: true,
       watermarkText: '@画师笔名 · 约稿例图',
       watermarkOpacity: 0.16,
@@ -872,6 +967,7 @@
       pages: [
         {
           id: 'p1',
+          stickers: [],
           blocks: [
             {
               id: 'b1',
@@ -900,7 +996,7 @@
         },
         {
           id: 'p2',
-          type: 'page',
+          stickers: [],
           blocks: [
             {
               id: 'b3',
@@ -926,6 +1022,7 @@
         },
         {
           id: 'p3',
+          stickers: [],
           blocks: [
             {
               id: 'b5',
@@ -955,10 +1052,22 @@
       ]
     };
 
+    function normalizeState(obj) {
+      const base = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), obj || {});
+      base.pages = (base.pages || []).map(p => ({
+        id: p.id || uid(),
+        blocks: Array.isArray(p.blocks) ? p.blocks : [],
+        stickers: Array.isArray(p.stickers) ? p.stickers : []
+      }));
+      if (base.pages.length === 0) base.pages = JSON.parse(JSON.stringify(DEFAULT_STATE.pages));
+      return base;
+    }
+
     let state = loadState();
     let activeTab = 'style';
     let currentPageIdx = 0;
     let selectedBlockId = state.pages[0]?.blocks[0]?.id || null;
+    let selectedStickerId = null;
 
     function uid() {
       return 'id_' + Math.random().toString(36).slice(2, 9);
@@ -970,19 +1079,17 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.pages) && parsed.pages.length > 0) {
-            return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+            return normalizeState(parsed);
           }
         }
       } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      return normalizeState(DEFAULT_STATE);
     }
 
     function saveState() {
       try {
         localStorage.setItem('artist_commission_sheet_v1', JSON.stringify(state));
-      } catch (e) {
-        // 图片过多超出 localStorage 容量时静默忽略，内存依然保留
-      }
+      } catch (e) {}
     }
 
     function showToast(msg) {
@@ -1013,7 +1120,14 @@
       return null;
     }
 
-    // 切换左侧选项卡
+    function findStickerLocation(stickerId) {
+      for (let p = 0; p < state.pages.length; p++) {
+        const idx = state.pages[p].stickers.findIndex(s => s.id === stickerId);
+        if (idx !== -1) return { pageIdx: p, stickerIdx: idx, sticker: state.pages[p].stickers[idx] };
+      }
+      return null;
+    }
+
     function switchTab(tab) {
       activeTab = tab;
       document.getElementById('tab-style').classList.toggle('active', tab === 'style');
@@ -1021,11 +1135,105 @@
       renderSidebar();
     }
 
-    // 渲染左侧面板
     function renderSidebar() {
       const container = document.getElementById('sidebar-body');
+      const curPage = state.pages[currentPageIdx] || state.pages[0];
+
       if (activeTab === 'style') {
+        const stLoc = selectedStickerId ? findStickerLocation(selectedStickerId) : null;
+        const activeSticker = (stLoc && stLoc.pageIdx === currentPageIdx) ? stLoc.sticker : null;
+
         container.innerHTML = `
+          <div class="section-group">
+            <div class="group-title">
+              <span>🎀 自定义自由贴纸（第 ${currentPageIdx + 1} 页）</span>
+              <button class="btn btn-sm btn-soft" onclick="document.getElementById('sticker-upload').click()">+ 上传贴纸</button>
+              <input type="file" id="sticker-upload" accept="image/*" multiple style="display:none" onchange="handleStickerUpload(event)" />
+            </div>
+            <div style="font-size:11.5px;color:#6b7280;margin-bottom:6px;">
+              上传透明底 PNG 小涂鸦/蝴蝶结/手写字后，可直接用鼠标在右侧画布上拖动位置！
+            </div>
+            ${curPage.stickers.length > 0 ? `
+              <div class="sticker-chip-list">
+                ${curPage.stickers.map(st => `
+                  <div class="sticker-chip ${selectedStickerId === st.id ? 'active' : ''}" onclick="selectSticker('${st.id}')">
+                    <img src="${st.src}" />
+                  </div>
+                `).join('')}
+              </div>
+            ` : '<div style="font-size:12px;color:#9ca3af;padding:6px 0;">当前页暂无贴纸，点击右上角上传</div>'}
+
+            ${activeSticker ? `
+              <div class="editor-box">
+                <div class="group-title">
+                  <span>✨ 调整选中贴纸</span>
+                  <div style="display:flex;gap:4px;">
+                    <button class="btn btn-sm" onclick="duplicateSticker('${activeSticker.id}')">复制</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteSticker('${activeSticker.id}')">删除</button>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">大小：<span id="st-size-val">${activeSticker.width}px</span></label>
+                  <input type="range" min="36" max="420" step="2" style="width:100%" value="${activeSticker.width}"
+                    oninput="document.getElementById('st-size-val').textContent=this.value+'px'; updateStickerField('${activeSticker.id}', 'width', parseInt(this.value))" />
+                </div>
+                <div class="form-row">
+                  <label class="form-label">旋转角度：<span id="st-rot-val">${activeSticker.rotate}°</span></label>
+                  <input type="range" min="-180" max="180" step="1" style="width:100%" value="${activeSticker.rotate}"
+                    oninput="document.getElementById('st-rot-val').textContent=this.value+'°'; updateStickerField('${activeSticker.id}', 'rotate', parseInt(this.value))" />
+                </div>
+                <div class="form-row">
+                  <label class="form-label">透明度：<span id="st-op-val">${Math.round(activeSticker.opacity * 100)}%</span></label>
+                  <input type="range" min="0.1" max="1" step="0.05" style="width:100%" value="${activeSticker.opacity}"
+                    oninput="document.getElementById('st-op-val').textContent=Math.round(this.value*100)+'%'; updateStickerField('${activeSticker.id}', 'opacity', parseFloat(this.value))" />
+                </div>
+                <div class="form-row">
+                  <label class="form-label">层级关系</label>
+                  <div class="pill-group">
+                    <button class="pill-opt ${activeSticker.zLayer === 'front' ? 'active' : ''}" onclick="updateStickerField('${activeSticker.id}', 'zLayer', 'front', true)">在卡片上方</button>
+                    <button class="pill-opt ${activeSticker.zLayer === 'back' ? 'active' : ''}" onclick="updateStickerField('${activeSticker.id}', 'zLayer', 'back', true)">藏在卡片下方</button>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn btn-sm" onclick="centerSticker('${activeSticker.id}')">回到页面中心</button>
+                  <button class="btn btn-sm" onclick="moveStickerNextPage('${activeSticker.id}')">移至下一页</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="section-group">
+            <div class="group-title">
+              <span>🖼️ 自定义背景图 / 纹理</span>
+              <div style="display:flex;gap:5px;">
+                <button class="btn btn-sm btn-soft" onclick="document.getElementById('bg-img-upload').click()">上传背景</button>
+                ${state.bgImage ? `<button class="btn btn-sm btn-danger" onclick="clearBgImage()">清除</button>` : ''}
+                <input type="file" id="bg-img-upload" accept="image/*" style="display:none" onchange="handleBgImageUpload(event)" />
+              </div>
+            </div>
+            ${state.bgImage ? `
+              <div class="form-row">
+                <label class="form-label">显示方式</label>
+                <div class="pill-group">
+                  <button class="pill-opt ${state.bgImageMode === 'cover' ? 'active' : ''}" onclick="updateStyle('bgImageMode', 'cover', true)">整页铺满</button>
+                  <button class="pill-opt ${state.bgImageMode === 'tile' ? 'active' : ''}" onclick="updateStyle('bgImageMode', 'tile', true)">小图平铺纹理</button>
+                </div>
+              </div>
+              ${state.bgImageMode === 'tile' ? `
+                <div class="form-row">
+                  <label class="form-label">平铺图案大小：<span id="bg-tile-val">${state.bgImageTileSize}px</span></label>
+                  <input type="range" min="60" max="450" step="10" style="width:100%" value="${state.bgImageTileSize}"
+                    oninput="document.getElementById('bg-tile-val').textContent=this.value+'px'; updateStyle('bgImageTileSize', parseInt(this.value))" />
+                </div>
+              ` : ''}
+              <div class="form-row">
+                <label class="form-label">背景图透明度：<span id="bg-op-val">${Math.round(state.bgImageOpacity * 100)}%</span></label>
+                <input type="range" min="0.05" max="1" step="0.05" style="width:100%" value="${state.bgImageOpacity}"
+                  oninput="document.getElementById('bg-op-val').textContent=Math.round(this.value*100)+'%'; updateStyle('bgImageOpacity', parseFloat(this.value))" />
+              </div>
+            ` : '<div style="font-size:12px;color:#9ca3af;">未上传自定义背景，当前使用下方纯色与底纹</div>'}
+          </div>
+
           <div class="section-group">
             <div class="group-title">🎨 清爽配色方案</div>
             <div class="theme-chips">
@@ -1049,9 +1257,9 @@
           </div>
 
           <div class="section-group">
-            <div class="group-title">✨ 背景底纹 & 卡片装饰</div>
+            <div class="group-title">✨ 预设底纹 & 卡片装饰</div>
             <div class="form-row">
-              <label class="form-label">背景底纹</label>
+              <label class="form-label">预设底纹</label>
               <div class="pill-group">
                 ${[
                   ['grid', '极细网格'],
@@ -1077,8 +1285,8 @@
               </div>
             </div>
             <div class="form-row">
-              <label class="form-label">标题小装饰符</label>
-              <div class="pill-group">
+              <label class="form-label">标题小装饰（可上传专属小图标）</label>
+              <div class="pill-group" style="margin-bottom:6px;">
                 ${[
                   ['✦', '✦ 四角星'],
                   ['✿', '✿ 小花'],
@@ -1086,8 +1294,13 @@
                   ['★', '★ 星星'],
                   ['', '无装饰']
                 ].map(([val, label]) => `
-                  <button class="pill-opt ${state.decoIcon === val ? 'active' : ''}" onclick="updateStyle('decoIcon', '${val}', true)">${label}</button>
+                  <button class="pill-opt ${!state.decoImage && state.decoIcon === val ? 'active' : ''}" onclick="selectTextDeco('${val}')">${label}</button>
                 `).join('')}
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <button class="btn btn-sm" onclick="document.getElementById('deco-icon-upload').click()">+ 上传自定义小图标</button>
+                ${state.decoImage ? `<button class="btn btn-sm btn-danger" onclick="clearDecoImage()">清除图标</button>` : ''}
+                <input type="file" id="deco-icon-upload" accept="image/*" style="display:none" onchange="handleDecoImageUpload(event)" />
               </div>
             </div>
           </div>
@@ -1132,10 +1345,8 @@
           </div>
         `;
       } else {
-        // 内容编辑 Tab
-        const page = state.pages[currentPageIdx] || state.pages[0];
         const loc = selectedBlockId ? findBlockLocation(selectedBlockId) : null;
-        const activeBlock = (loc && loc.pageIdx === currentPageIdx) ? loc.block : (page.blocks[0] || null);
+        const activeBlock = (loc && loc.pageIdx === currentPageIdx) ? loc.block : (curPage.blocks[0] || null);
         if (activeBlock) selectedBlockId = activeBlock.id;
 
         container.innerHTML = `
@@ -1145,8 +1356,8 @@
               <span style="font-weight:400;color:#6b7280;">点击可编辑</span>
             </div>
             <div>
-              ${page.blocks.length === 0 ? '<div style="font-size:12px;color:#9ca3af;padding:8px 0;">当前页暂无板块，请在下方添加</div>' : ''}
-              ${page.blocks.map((b, idx) => `
+              ${curPage.blocks.length === 0 ? '<div style="font-size:12px;color:#9ca3af;padding:8px 0;">当前页暂无板块，请在下方添加</div>' : ''}
+              ${curPage.blocks.map(b => `
                 <div class="block-list-item ${activeBlock && activeBlock.id === b.id ? 'active' : ''}" onclick="selectBlock('${b.id}')">
                   <span style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${getBlockLabel(b)}</span>
                   <div class="block-item-actions" onclick="event.stopPropagation()">
@@ -1343,9 +1554,17 @@
       `;
     }
 
-    // 渲染右侧画布与分页标签
+    function renderDecoMark() {
+      if (state.decoImage) {
+        return `<img class="deco-img-icon" src="${state.decoImage}" alt="deco" />`;
+      }
+      if (state.decoIcon) {
+        return `<span class="deco-mark" style="color:${esc(state.accentColor)}">${esc(state.decoIcon)}</span>`;
+      }
+      return '';
+    }
+
     function renderPreview() {
-      // 页签
       const pageTabs = document.getElementById('page-tabs');
       pageTabs.innerHTML = state.pages.map((p, idx) => `
         <button class="page-pill ${idx === currentPageIdx ? 'active' : ''}" onclick="switchPage(${idx})">第 ${idx + 1} 页</button>
@@ -1354,14 +1573,41 @@
       const area = document.getElementById('export-canvas-area');
       const totalPages = state.pages.length;
 
+      let bgImgStyle = '';
+      if (state.bgImage) {
+        const sizeRule = state.bgImageMode === 'tile'
+          ? `background-size:${state.bgImageTileSize}px auto; background-repeat:repeat;`
+          : `background-size:cover; background-repeat:no-repeat;`;
+        bgImgStyle = `background-image:url('${state.bgImage}'); ${sizeRule} opacity:${state.bgImageOpacity};`;
+      }
+
       area.innerHTML = state.pages.map((page, pIdx) => {
         const blocksHTML = page.blocks.map(b => renderSheetBlock(b)).join('');
+        const stickersHTML = (page.stickers || []).map(st => {
+          const z = st.zLayer === 'back' ? 1 : 10;
+          const selClass = st.id === selectedStickerId ? 'is-selected' : '';
+          return `
+            <div class="canvas-sticker ${selClass}"
+                 data-sticker-id="${st.id}"
+                 style="left:${st.x}px; top:${st.y}px; width:${st.width}px; opacity:${st.opacity}; transform:rotate(${st.rotate}deg); z-index:${z};"
+                 onmousedown="startDragSticker(event, '${st.id}')"
+                 ontouchstart="startDragSticker(event, '${st.id}')">
+              <img src="${st.src}" alt="贴纸" />
+            </div>
+          `;
+        }).join('');
+
         return `
-          <div class="sheet-page pattern-${state.pattern} font-${state.fontStyle} ${state.layoutMode === 'card34' ? 'mode-34' : ''}"
+          <div class="sheet-page font-${state.fontStyle} ${state.layoutMode === 'card34' ? 'mode-34' : ''}"
                style="background-color: ${esc(state.bgColor)};"
                data-page-index="${pIdx}">
-            <div class="sheet-blocks">
-              ${blocksHTML || '<div class="sheet-block style-dashed" style="text-align:center;color:#94a3b8;padding:48px 20px;">此分页暂无内容，请在左侧“页面与内容”中添加板块</div>'}
+            <div class="page-bg-pattern pattern-${state.pattern}"></div>
+            ${state.bgImage ? `<div class="page-bg-image" style="${bgImgStyle}"></div>` : ''}
+            <div class="sheet-page-inner">
+              ${stickersHTML}
+              <div class="sheet-blocks">
+                ${blocksHTML || '<div class="sheet-block style-dashed" style="text-align:center;color:#94a3b8;padding:48px 20px;">此分页暂无内容，请在左侧“页面与内容”中添加板块</div>'}
+              </div>
             </div>
             <div class="page-footer">
               <span>${esc(state.footerText)}</span>
@@ -1371,7 +1617,6 @@
         `;
       }).join('') + `<div class="long-export-footer font-${state.fontStyle}" style="background-color:${esc(state.bgColor)};">${esc(state.footerText)}</div>`;
 
-      // 确保长图模式底纹连续
       area.className = `pattern-${state.pattern}`;
       area.style.backgroundColor = state.bgColor;
     }
@@ -1418,7 +1663,7 @@
             <div class="block-heading-left">
               <span class="heading-bar" style="background:${esc(state.accentColor)}"></span>
               <span>${esc(b.title)}</span>
-              ${state.decoIcon ? `<span class="deco-mark" style="color:${esc(state.accentColor)}">${esc(state.decoIcon)}</span>` : ''}
+              ${renderDecoMark()}
             </div>
           </div>
           <div class="tags-columns">
@@ -1467,7 +1712,7 @@
             <div class="block-heading-left">
               <span class="heading-bar" style="background:${esc(state.accentColor)}"></span>
               <span>${esc(b.title)}</span>
-              ${state.decoIcon ? `<span class="deco-mark" style="color:${esc(state.accentColor)}">${esc(state.decoIcon)}</span>` : ''}
+              ${renderDecoMark()}
             </div>
             <div class="tier-header-right">
               <span class="tier-price" style="color:${esc(state.accentColor)}">${esc(b.price)}</span>
@@ -1485,7 +1730,7 @@
             <div class="block-heading-left">
               <span class="heading-bar" style="background:${esc(state.accentColor)}"></span>
               <span>${esc(b.title)}</span>
-              ${state.decoIcon ? `<span class="deco-mark" style="color:${esc(state.accentColor)}">${esc(state.decoIcon)}</span>` : ''}
+              ${renderDecoMark()}
             </div>
           </div>
           <div class="workflow-grid" style="grid-template-columns: repeat(${Math.min(Math.max(b.steps.length, 1), 4)}, 1fr);">
@@ -1504,7 +1749,7 @@
             <div class="block-heading-left">
               <span class="heading-bar" style="background:${esc(state.accentColor)}"></span>
               <span>${esc(b.title)}</span>
-              ${state.decoIcon ? `<span class="deco-mark" style="color:${esc(state.accentColor)}">${esc(state.decoIcon)}</span>` : ''}
+              ${renderDecoMark()}
             </div>
           </div>
           <ul class="rules-list">
@@ -1527,7 +1772,210 @@
       `;
     }
 
-    // 交互函数
+    // 贴纸拖拽逻辑
+    function startDragSticker(e, stickerId) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const loc = findStickerLocation(stickerId);
+      if (!loc) return;
+
+      const el = e.currentTarget;
+      const point = e.touches ? e.touches[0] : e;
+      const startClientX = point.clientX;
+      const startClientY = point.clientY;
+      const origX = loc.sticker.x;
+      const origY = loc.sticker.y;
+      let moved = false;
+
+      currentPageIdx = loc.pageIdx;
+      selectedStickerId = stickerId;
+      selectedBlockId = null;
+
+      function onMove(ev) {
+        const pt = ev.touches ? ev.touches[0] : ev;
+        const dx = pt.clientX - startClientX;
+        const dy = pt.clientY - startClientY;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+        const nx = Math.round(origX + dx);
+        const ny = Math.round(origY + dy);
+        loc.sticker.x = nx;
+        loc.sticker.y = ny;
+        el.style.left = nx + 'px';
+        el.style.top = ny + 'px';
+      }
+
+      function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('touchmove', onMove);
+        window.removeEventListener('touchend', onUp);
+        if (moved) saveState();
+        activeTab = 'style';
+        document.getElementById('tab-style').classList.add('active');
+        document.getElementById('tab-content').classList.remove('active');
+        renderSidebar();
+        renderPreview();
+      }
+
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
+    }
+
+    // 贴纸操作
+    async function handleStickerUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      const page = state.pages[currentPageIdx];
+      showToast('正在处理贴纸素材...');
+      for (let i = 0; i < files.length; i++) {
+        try {
+          const src = await compressImage(files[i], 650, true);
+          const st = {
+            id: uid(),
+            src,
+            x: 260 + i * 24,
+            y: 80 + i * 24,
+            width: 140,
+            rotate: 0,
+            opacity: 1,
+            zLayer: 'front'
+          };
+          page.stickers.push(st);
+          selectedStickerId = st.id;
+        } catch (err) {}
+      }
+      saveState();
+      renderSidebar();
+      renderPreview();
+      event.target.value = '';
+      showToast('贴纸已添加，可在画布上直接拖动位置！');
+    }
+
+    function selectSticker(stickerId) {
+      selectedStickerId = stickerId;
+      selectedBlockId = null;
+      renderSidebar();
+      renderPreview();
+    }
+
+    function updateStickerField(stickerId, field, val, rerenderSidebar = false) {
+      const loc = findStickerLocation(stickerId);
+      if (!loc) return;
+      loc.sticker[field] = val;
+      saveState();
+      if (rerenderSidebar) renderSidebar();
+      renderPreview();
+    }
+
+    function centerSticker(stickerId) {
+      const loc = findStickerLocation(stickerId);
+      if (!loc) return;
+      loc.sticker.x = 270;
+      loc.sticker.y = 140;
+      saveState();
+      renderPreview();
+    }
+
+    function duplicateSticker(stickerId) {
+      const loc = findStickerLocation(stickerId);
+      if (!loc) return;
+      const copy = Object.assign({}, loc.sticker, {
+        id: uid(),
+        x: loc.sticker.x + 25,
+        y: loc.sticker.y + 25
+      });
+      state.pages[loc.pageIdx].stickers.push(copy);
+      selectedStickerId = copy.id;
+      saveState();
+      renderSidebar();
+      renderPreview();
+    }
+
+    function moveStickerNextPage(stickerId) {
+      const loc = findStickerLocation(stickerId);
+      if (!loc) return;
+      if (state.pages.length <= 1) {
+        showToast('当前只有 1 页，可点击右上角“新建分页”');
+        return;
+      }
+      const nextIdx = (loc.pageIdx + 1) % state.pages.length;
+      const [st] = state.pages[loc.pageIdx].stickers.splice(loc.stickerIdx, 1);
+      state.pages[nextIdx].stickers.push(st);
+      currentPageIdx = nextIdx;
+      selectedStickerId = st.id;
+      saveState();
+      renderSidebar();
+      renderPreview();
+      showToast(`贴纸已移至第 ${nextIdx + 1} 页`);
+    }
+
+    function deleteSticker(stickerId) {
+      const loc = findStickerLocation(stickerId);
+      if (!loc) return;
+      state.pages[loc.pageIdx].stickers.splice(loc.stickerIdx, 1);
+      if (selectedStickerId === stickerId) selectedStickerId = null;
+      saveState();
+      renderSidebar();
+      renderPreview();
+    }
+
+    // 自定义背景与标题图标
+    async function handleBgImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        state.bgImage = await compressImage(file, 1400, false);
+        saveState();
+        renderSidebar();
+        renderPreview();
+        showToast('自定义背景图已应用');
+      } catch (e) {
+        showToast('背景图读取失败');
+      }
+      event.target.value = '';
+    }
+
+    function clearBgImage() {
+      state.bgImage = '';
+      saveState();
+      renderSidebar();
+      renderPreview();
+    }
+
+    function selectTextDeco(val) {
+      state.decoImage = '';
+      state.decoIcon = val;
+      saveState();
+      renderSidebar();
+      renderPreview();
+    }
+
+    async function handleDecoImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        state.decoImage = await compressImage(file, 160, true);
+        saveState();
+        renderSidebar();
+        renderPreview();
+        showToast('自定义标题小图标已应用');
+      } catch (e) {
+        showToast('图标读取失败');
+      }
+      event.target.value = '';
+    }
+
+    function clearDecoImage() {
+      state.decoImage = '';
+      saveState();
+      renderSidebar();
+      renderPreview();
+    }
+
+    // 常规交互函数
     function applyTheme(themeId) {
       const t = THEMES.find(x => x.id === themeId);
       if (!t) return;
@@ -1551,14 +1999,16 @@
       currentPageIdx = idx;
       const first = state.pages[idx]?.blocks[0];
       selectedBlockId = first ? first.id : null;
+      selectedStickerId = null;
       renderPreview();
-      if (activeTab === 'content') renderSidebar();
+      renderSidebar();
     }
 
     function addPage() {
-      state.pages.push({ id: uid(), blocks: [] });
+      state.pages.push({ id: uid(), blocks: [], stickers: [] });
       currentPageIdx = state.pages.length - 1;
       selectedBlockId = null;
+      selectedStickerId = null;
       saveState();
       renderPreview();
       switchTab('content');
@@ -1574,6 +2024,7 @@
       state.pages.splice(currentPageIdx, 1);
       if (currentPageIdx >= state.pages.length) currentPageIdx = state.pages.length - 1;
       selectedBlockId = state.pages[currentPageIdx]?.blocks[0]?.id || null;
+      selectedStickerId = null;
       saveState();
       renderPreview();
       renderSidebar();
@@ -1584,12 +2035,14 @@
       if (!loc) return;
       currentPageIdx = loc.pageIdx;
       selectedBlockId = blockId;
+      selectedStickerId = null;
       switchTab('content');
       renderPreview();
     }
 
     function selectBlock(blockId) {
       selectedBlockId = blockId;
+      selectedStickerId = null;
       renderSidebar();
       renderPreview();
     }
@@ -1737,8 +2190,8 @@
       saveState(); renderPreview();
     }
 
-    // 图片压缩转 DataURL（本地处理，保持高清同时防卡顿）
-    function compressImage(file, maxWidth = 1300) {
+    // 图片处理（支持保留透明 PNG 通道）
+    function compressImage(file, maxWidth = 1300, preferPng = false) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = e => {
@@ -1755,7 +2208,11 @@
             canvas.height = h;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL('image/webp', 0.9));
+            if (preferPng) {
+              resolve(canvas.toDataURL('image/png'));
+            } else {
+              resolve(canvas.toDataURL('image/webp', 0.9));
+            }
           };
           img.onerror = reject;
           img.src = e.target.result;
@@ -1769,12 +2226,13 @@
       const file = event.target.files[0];
       if (!file) return;
       try {
-        const dataUrl = await compressImage(file, 450);
+        const dataUrl = await compressImage(file, 450, true);
         updateBlockField(blockId, 'avatar', dataUrl, true);
         showToast('头像已更新');
       } catch (e) {
         showToast('图片读取失败');
       }
+      event.target.value = '';
     }
 
     function clearAvatar(blockId) {
@@ -1789,7 +2247,7 @@
       showToast('正在处理例图...');
       for (const f of files) {
         try {
-          const src = await compressImage(f, 1300);
+          const src = await compressImage(f, 1300, false);
           loc.block.images.push({ src });
         } catch (e) {}
       }
@@ -1809,25 +2267,27 @@
       renderPreview();
     }
 
-    // 导出整体长图
     async function exportWhole() {
+      if (window._libsPromise) await window._libsPromise;
       if (typeof html2canvas === 'undefined') {
-        alert('截图组件尚未加载完成，请检查网络或刷新重试。');
+        alert('截图组件未能加载，请检查网络或将 html2canvas.min.js 下载到同目录下。');
         return;
       }
       const btn = document.getElementById('btn-export-whole');
       btn.disabled = true;
       btn.textContent = '⏳ 生成中...';
 
-      const prevSelected = selectedBlockId;
+      const prevBlock = selectedBlockId;
+      const prevSticker = selectedStickerId;
       selectedBlockId = null;
+      selectedStickerId = null;
       renderPreview();
 
       const area = document.getElementById('export-canvas-area');
       area.classList.add('long-export-mode');
 
       try {
-        await new Promise(r => setTimeout(r, 120));
+        await new Promise(r => setTimeout(r, 140));
         const canvas = await html2canvas(area, {
           scale: 2,
           useCORS: true,
@@ -1840,30 +2300,33 @@
         showToast('导出失败，请重试');
       } finally {
         area.classList.remove('long-export-mode');
-        selectedBlockId = prevSelected;
+        selectedBlockId = prevBlock;
+        selectedStickerId = prevSticker;
         renderPreview();
         btn.disabled = false;
         btn.textContent = '🖼️ 导出整体长图';
       }
     }
 
-    // 分页导出
     async function exportPages() {
+      if (window._libsPromise) await window._libsPromise;
       if (typeof html2canvas === 'undefined') {
-        alert('截图组件尚未加载完成，请检查网络或刷新重试。');
+        alert('截图组件未能加载，请检查网络或将 html2canvas.min.js 下载到同目录下。');
         return;
       }
       const btn = document.getElementById('btn-export-pages');
       btn.disabled = true;
       btn.textContent = '⏳ 生成中...';
 
-      const prevSelected = selectedBlockId;
+      const prevBlock = selectedBlockId;
+      const prevSticker = selectedStickerId;
       selectedBlockId = null;
+      selectedStickerId = null;
       renderPreview();
 
       const pageEls = Array.from(document.querySelectorAll('.sheet-page'));
       try {
-        await new Promise(r => setTimeout(r, 120));
+        await new Promise(r => setTimeout(r, 140));
         if (typeof JSZip !== 'undefined' && pageEls.length > 1) {
           const zip = new JSZip();
           for (let i = 0; i < pageEls.length; i++) {
@@ -1896,7 +2359,8 @@
         console.error(err);
         showToast('分页导出失败，请重试');
       } finally {
-        selectedBlockId = prevSelected;
+        selectedBlockId = prevBlock;
+        selectedStickerId = prevSticker;
         renderPreview();
         btn.disabled = false;
         btn.textContent = '📑 分页导出';
@@ -1928,9 +2392,10 @@
         try {
           const parsed = JSON.parse(e.target.result);
           if (parsed && Array.isArray(parsed.pages)) {
-            state = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+            state = normalizeState(parsed);
             currentPageIdx = 0;
             selectedBlockId = state.pages[0]?.blocks[0]?.id || null;
+            selectedStickerId = null;
             saveState();
             renderSidebar();
             renderPreview();
@@ -1947,10 +2412,11 @@
     }
 
     function resetToDefault() {
-      if (!confirm('确定恢复默认模板吗？当前修改的内容和图片将被清空（建议先点右上角“保存配置”）。')) return;
-      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      if (!confirm('确定恢复默认模板吗？当前修改的内容和素材将被清空（建议先点右上角“保存配置”）。')) return;
+      state = normalizeState(DEFAULT_STATE);
       currentPageIdx = 0;
       selectedBlockId = state.pages[0]?.blocks[0]?.id || null;
+      selectedStickerId = null;
       saveState();
       renderSidebar();
       renderPreview();
@@ -1963,7 +2429,6 @@
       document.getElementById('btn-preview-mode').textContent = isPreview ? '✏️ 返回编辑' : '👁️ 纯享预览';
     }
 
-    // 初始化
     renderSidebar();
     renderPreview();
   </script>
