@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>画师约稿须知 & 例图展示生成器（支持自定义素材）</title>
+  <title>画师约稿工作台 · 须知排版 & 排单日历</title>
   <script>
     (function () {
       function loadFallback(urls, check) {
@@ -24,10 +24,16 @@
       }
       window._libsPromise = Promise.all([
         loadFallback([
-          './html2canvas.min.js',         
+          './html2canvas.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+          'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js',
+          'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'
         ], function () { return typeof window.html2canvas !== 'undefined'; }),
         loadFallback([
-          './jszip.min.js',          
+          './jszip.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+          'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js',
+          'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
         ], function () { return typeof window.JSZip !== 'undefined'; })
       ]);
     })();
@@ -57,7 +63,7 @@
 
     /* 顶部工具栏 */
     .topbar {
-      height: 56px;
+      height: 58px;
       background: var(--ui-panel);
       border-bottom: 1px solid var(--ui-border);
       padding: 0 20px;
@@ -71,19 +77,35 @@
     .topbar-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 14px;
       font-weight: 700;
       font-size: 15px;
       color: #111827;
     }
-    .topbar-badge {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: #eff6ff;
-      color: #2563eb;
+    .mode-switch {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
     }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 13px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748b;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .mode-btn.active {
+      background: #ffffff;
+      color: #111827;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
     .topbar-actions {
       display: flex;
       align-items: center;
@@ -124,14 +146,14 @@
     .btn-danger:hover { background: #fef2f2; }
     .btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
 
-    /* 主体区域 */
+    /* ================= 模式一：须知排版工作区 ================= */
     .workspace {
       flex: 1;
       display: flex;
       overflow: hidden;
     }
+    .hidden { display: none !important; }
 
-    /* 左侧编辑栏 */
     .sidebar {
       width: 400px;
       background: var(--ui-panel);
@@ -240,11 +262,7 @@
       flex-shrink: 0;
     }
 
-    .pill-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
     .pill-opt {
       padding: 5px 10px;
       font-size: 12px;
@@ -322,12 +340,7 @@
       background: #fff;
       height: 76px;
     }
-    .thumb-item img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
+    .thumb-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .thumb-del {
       position: absolute;
       top: 3px;
@@ -343,7 +356,6 @@
       line-height: 1;
     }
 
-    /* 贴纸小缩略列表 */
     .sticker-chip-list {
       display: flex;
       flex-wrap: wrap;
@@ -361,7 +373,6 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      position: relative;
     }
     .sticker-chip.active { border-color: var(--ui-primary); background: #eff6ff; }
     .sticker-chip img { max-width: 100%; max-height: 100%; object-fit: contain; }
@@ -386,12 +397,7 @@
       gap: 10px;
       flex-wrap: wrap;
     }
-    .page-tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    .page-tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .page-pill {
       padding: 5px 12px;
       border-radius: 999px;
@@ -408,7 +414,6 @@
       color: #fff;
     }
 
-    /* 画布核心样式（导出区域） */
     #export-canvas-area {
       width: 750px;
       display: flex;
@@ -416,9 +421,7 @@
       gap: 28px;
       flex-shrink: 0;
     }
-    #export-canvas-area.long-export-mode {
-      gap: 0 !important;
-    }
+    #export-canvas-area.long-export-mode { gap: 0 !important; }
 
     .sheet-page {
       width: 750px;
@@ -442,20 +445,8 @@
     .long-export-mode .sheet-page:first-child { padding-top: 34px; }
     .long-export-mode .sheet-page:last-child { padding-bottom: 30px; }
 
-    /* 自定义背景层 */
-    .page-bg-pattern {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-    }
-    .page-bg-image {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      background-position: center;
-    }
+    .page-bg-pattern { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+    .page-bg-image { position: absolute; inset: 0; pointer-events: none; z-index: 0; background-position: center; }
 
     .pattern-solid { background-image: none; }
     .pattern-grid {
@@ -481,20 +472,9 @@
     .font-sans { font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
     .font-serif { font-family: 'Songti SC', 'Noto Serif SC', 'STSong', 'SimSun', serif; }
 
-    /* 页面内容和自由贴纸容器（保持贴纸与卡片相对锁定） */
-    .sheet-page-inner {
-      position: relative;
-      z-index: 1;
-    }
+    .sheet-page-inner { position: relative; z-index: 1; }
+    .sheet-blocks { display: flex; flex-direction: column; gap: 20px; position: relative; }
 
-    .sheet-blocks {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      position: relative;
-    }
-
-    /* 自由贴纸 */
     .canvas-sticker {
       position: absolute;
       cursor: move;
@@ -502,22 +482,10 @@
       touch-action: none;
       transform-origin: center center;
     }
-    .canvas-sticker img {
-      width: 100%;
-      height: auto;
-      display: block;
-      pointer-events: none;
-    }
-    .canvas-sticker:hover {
-      outline: 1.5px dashed rgba(59, 130, 246, 0.65);
-      outline-offset: 2px;
-    }
-    .canvas-sticker.is-selected {
-      outline: 2px dashed #3b82f6;
-      outline-offset: 3px;
-    }
+    .canvas-sticker img { width: 100%; height: auto; display: block; pointer-events: none; }
+    .canvas-sticker:hover { outline: 1.5px dashed rgba(59, 130, 246, 0.65); outline-offset: 2px; }
+    .canvas-sticker.is-selected { outline: 2px dashed #3b82f6; outline-offset: 3px; }
 
-    /* 板块卡片 */
     .sheet-block {
       position: relative;
       z-index: 2;
@@ -526,23 +494,10 @@
       padding: 22px 24px;
       transition: box-shadow 0.15s;
     }
-    .sheet-block.style-shadow {
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.055);
-      border: 1px solid rgba(255, 255, 255, 0.9);
-    }
-    .sheet-block.style-border {
-      border: 1.5px solid rgba(148, 163, 184, 0.35);
-      box-shadow: none;
-    }
-    .sheet-block.style-dashed {
-      border: 1.5px dashed rgba(100, 116, 139, 0.4);
-      border-radius: 12px;
-    }
-    .sheet-block.style-tape {
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-      margin-top: 6px;
-    }
+    .sheet-block.style-shadow { box-shadow: 0 6px 20px rgba(15, 23, 42, 0.055); border: 1px solid rgba(255, 255, 255, 0.9); }
+    .sheet-block.style-border { border: 1.5px solid rgba(148, 163, 184, 0.35); box-shadow: none; }
+    .sheet-block.style-dashed { border: 1.5px dashed rgba(100, 116, 139, 0.4); border-radius: 12px; }
+    .sheet-block.style-tape { border: 1px solid rgba(148, 163, 184, 0.25); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04); margin-top: 6px; }
     .washi-tape {
       position: absolute;
       top: -10px;
@@ -556,21 +511,10 @@
       pointer-events: none;
     }
 
-    .sheet-block.is-selected {
-      outline: 2px solid #3b82f6;
-      outline-offset: 2px;
-    }
-    .block-hover-tools {
-      position: absolute;
-      top: 8px;
-      right: 10px;
-      display: none;
-      gap: 4px;
-      z-index: 5;
-    }
+    .sheet-block.is-selected { outline: 2px solid #3b82f6; outline-offset: 2px; }
+    .block-hover-tools { position: absolute; top: 8px; right: 10px; display: none; gap: 4px; z-index: 5; }
     .sheet-block:hover .block-hover-tools { display: flex; }
 
-    /* 各板块内部排版 */
     .block-heading {
       display: flex;
       align-items: center;
@@ -579,37 +523,12 @@
       padding-bottom: 10px;
       border-bottom: 1px solid rgba(226, 232, 240, 0.8);
     }
-    .block-heading-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 17px;
-      font-weight: 700;
-      color: #1e293b;
-    }
-    .heading-bar {
-      width: 5px;
-      height: 18px;
-      border-radius: 99px;
-      display: inline-block;
-    }
-    .deco-mark {
-      font-size: 14px;
-      opacity: 0.85;
-    }
-    .deco-img-icon {
-      width: 22px;
-      height: 22px;
-      object-fit: contain;
-      display: inline-block;
-    }
+    .block-heading-left { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: #1e293b; }
+    .heading-bar { width: 5px; height: 18px; border-radius: 99px; display: inline-block; }
+    .deco-mark { font-size: 14px; opacity: 0.85; }
+    .deco-img-icon { width: 22px; height: 22px; object-fit: contain; display: inline-block; }
 
-    /* 1. 名片头 */
-    .profile-wrap {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-    }
+    .profile-wrap { display: flex; align-items: center; gap: 20px; }
     .avatar-box {
       width: 90px;
       height: 90px;
@@ -627,19 +546,8 @@
       color: #94a3b8;
     }
     .profile-main { flex: 1; min-width: 0; }
-    .profile-top {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 6px;
-    }
-    .artist-name {
-      font-size: 24px;
-      font-weight: 800;
-      color: #0f172a;
-      letter-spacing: 0.3px;
-    }
+    .profile-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+    .artist-name { font-size: 24px; font-weight: 800; color: #0f172a; letter-spacing: 0.3px; }
     .status-pill {
       display: inline-flex;
       align-items: center;
@@ -657,17 +565,8 @@
     .status-closed { background: #fef2f2; color: #b91c1c; }
     .status-closed .status-dot { background: #ef4444; }
 
-    .artist-bio {
-      font-size: 13.5px;
-      line-height: 1.65;
-      color: #475569;
-      margin-bottom: 10px;
-    }
-    .contact-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .artist-bio { font-size: 13.5px; line-height: 1.65; color: #475569; margin-bottom: 10px; }
+    .contact-list { display: flex; flex-wrap: wrap; gap: 8px; }
     .contact-chip {
       font-size: 12px;
       padding: 4px 10px;
@@ -678,43 +577,16 @@
     }
     .contact-chip b { color: #0f172a; margin-right: 4px; }
 
-    /* 2. 标签墙 */
-    .tags-columns {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-    .tag-col-box {
-      background: #f8fafc;
-      border-radius: 12px;
-      padding: 13px 14px;
-    }
-    .tag-col-title {
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 9px;
-      color: #334155;
-    }
+    .tags-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .tag-col-box { background: #f8fafc; border-radius: 12px; padding: 13px 14px; }
+    .tag-col-title { font-size: 13px; font-weight: 700; margin-bottom: 9px; color: #334155; }
     .tag-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tag-pill {
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-weight: 500;
-    }
+    .tag-pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 500; }
     .tag-like { background: #ffffff; border: 1px solid #cbd5e1; color: #1e293b; }
     .tag-dislike { background: #fff1f2; border: 1px solid #fecdd3; color: #be123c; }
 
-    /* 3. 价目与例图 */
-    .tier-header-right {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-    }
-    .tier-price {
-      font-size: 20px;
-      font-weight: 800;
-    }
+    .tier-header-right { display: flex; align-items: baseline; gap: 8px; }
+    .tier-price { font-size: 20px; font-weight: 800; }
     .tier-meta {
       font-size: 12px;
       color: #64748b;
@@ -724,29 +596,14 @@
       margin-bottom: 10px;
       display: inline-block;
     }
-    .tier-desc {
-      font-size: 13.5px;
-      line-height: 1.7;
-      color: #475569;
-      margin-bottom: 14px;
-    }
+    .tier-desc { font-size: 13.5px; line-height: 1.7; color: #475569; margin-bottom: 14px; }
     .gallery-grid { display: grid; gap: 10px; }
     .gallery-cols-1 { grid-template-columns: 1fr; }
     .gallery-cols-2 { grid-template-columns: 1fr 1fr; }
     .gallery-cols-3 { grid-template-columns: 1fr 1fr 1fr; }
 
-    .art-card {
-      position: relative;
-      border-radius: 10px;
-      overflow: hidden;
-      background: #f8fafc;
-      border: 1px solid rgba(226, 232, 240, 0.8);
-    }
-    .art-card img {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
+    .art-card { position: relative; border-radius: 10px; overflow: hidden; background: #f8fafc; border: 1px solid rgba(226, 232, 240, 0.8); }
+    .art-card img { width: 100%; height: auto; display: block; }
     .art-placeholder {
       height: 170px;
       display: flex;
@@ -780,65 +637,16 @@
       user-select: none;
     }
 
-    /* 4. 约稿流程 */
-    .workflow-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-    }
-    .step-card {
-      background: #f8fafc;
-      border-radius: 11px;
-      padding: 12px 10px;
-      border: 1px solid #e2e8f0;
-    }
-    .step-num {
-      font-size: 11px;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 999px;
-      color: #fff;
-      display: inline-block;
-      margin-bottom: 6px;
-    }
-    .step-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #1e293b;
-      margin-bottom: 4px;
-    }
-    .step-desc {
-      font-size: 11.5px;
-      line-height: 1.5;
-      color: #64748b;
-    }
+    .workflow-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .step-card { background: #f8fafc; border-radius: 11px; padding: 12px 10px; border: 1px solid #e2e8f0; }
+    .step-num { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; color: #fff; display: inline-block; margin-bottom: 6px; }
+    .step-title { font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+    .step-desc { font-size: 11.5px; line-height: 1.5; color: #64748b; }
 
-    /* 5. 须知条款 */
-    .rules-list {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .rules-list li {
-      position: relative;
-      padding-left: 18px;
-      font-size: 13.5px;
-      line-height: 1.65;
-      color: #334155;
-    }
-    .rules-bullet {
-      position: absolute;
-      left: 0;
-      top: 8px;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-    }
+    .rules-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .rules-list li { position: relative; padding-left: 18px; font-size: 13.5px; line-height: 1.65; color: #334155; }
+    .rules-bullet { position: absolute; left: 0; top: 8px; width: 6px; height: 6px; border-radius: 50%; }
 
-    /* 页脚 */
     .page-footer {
       position: relative;
       z-index: 1;
@@ -852,14 +660,340 @@
       opacity: 0.85;
     }
     .long-export-mode .page-footer { display: none; }
-    .long-export-footer {
-      display: none;
-      text-align: center;
+    .long-export-footer { display: none; text-align: center; font-size: 12px; color: #64748b; padding: 8px 0 12px; }
+    .long-export-mode .long-export-footer { display: block; }
+
+    /* ================= 模式二：排单与日历工作区 ================= */
+    .schedule-workspace {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px 48px;
+      background: #f1f5f9;
+    }
+    .schedule-container {
+      max-width: 1340px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 统计卡片 */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .stat-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .stat-label {
       font-size: 12px;
       color: #64748b;
-      padding: 8px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
-    .long-export-mode .long-export-footer { display: block; }
+    .stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .stat-sub { font-size: 11.5px; color: #94a3b8; }
+
+    /* 排单工具条 */
+    .schedule-bar {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .schedule-bar-left, .schedule-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 日历 + 右侧明细双栏 */
+    .schedule-split {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .calendar-card, .order-side-card, .table-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .cal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .cal-legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: #64748b;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+      margin-bottom: 6px;
+    }
+    .cal-weekday {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+    .cal-cell {
+      min-height: 104px;
+      border: 1px solid #f1f5f9;
+      border-radius: 9px;
+      padding: 6px 5px;
+      background: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.12s, background 0.12s;
+      min-width: 0;
+    }
+    .cal-cell:hover { border-color: #93c5fd; background: #f8fafc; }
+    .cal-cell.is-other-month { background: #fafafa; opacity: 0.52; }
+    .cal-cell.is-selected { border: 1.5px solid #3b82f6; background: #f0f7ff; }
+    .cal-cell-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+    .cal-day-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+    .cal-cell.is-today .cal-day-num {
+      background: #3b82f6;
+      color: #fff;
+    }
+    .cal-day-count {
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    .cal-event-pill {
+      font-size: 11px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.4;
+      border-left: 3px solid transparent;
+    }
+    .cal-event-pill:hover { filter: brightness(0.95); }
+
+    /* 状态配色 */
+    .st-queued { background: #f1f5f9; color: #334155; border-left-color: #64748b; }
+    .st-drawing { background: #eff6ff; color: #1d4ed8; border-left-color: #3b82f6; }
+    .st-review { background: #fffbeb; color: #b45309; border-left-color: #f59e0b; }
+    .st-done { background: #ecfdf5; color: #047857; border-left-color: #10b981; }
+    .st-cancelled { background: #fef2f2; color: #991b1b; border-left-color: #ef4444; opacity: 0.7; }
+
+    .badge-status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pay-unpaid { background: #fef2f2; color: #dc2626; }
+    .pay-deposit { background: #fffbeb; color: #d97706; }
+    .pay-full { background: #ecfdf5; color: #059669; }
+
+    /* 排单卡片列表 */
+    .order-card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 640px;
+      overflow-y: auto;
+    }
+    .order-item-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 11px;
+      padding: 12px 14px;
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+    .order-item-card:hover { border-color: #93c5fd; }
+    .order-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .order-client {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .order-meta-line {
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .order-note {
+      font-size: 12px;
+      color: #64748b;
+      background: #f8fafc;
+      padding: 6px 9px;
+      border-radius: 7px;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+    .order-item-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px dashed #e2e8f0;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .deadline-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .dl-urgent { background: #fef2f2; color: #dc2626; }
+    .dl-soon { background: #fffbeb; color: #d97706; }
+    .dl-normal { background: #f1f5f9; color: #475569; }
+
+    /* 全宽总表 */
+    .order-table-wrap { overflow-x: auto; }
+    .order-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .order-table th {
+      text-align: left;
+      padding: 10px 10px;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+    .order-table td {
+      padding: 11px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+    }
+    .order-table tr:hover td { background: #f8fafc; }
+
+    /* 弹窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 540px;
+      max-width: 100%;
+      max-height: 90vh;
+      background: #fff;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+    }
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fafafa;
+    }
 
     .toast {
       position: fixed;
@@ -883,31 +1017,48 @@
 
     @media (max-width: 1180px) {
       .sidebar { width: 350px; }
+      .schedule-split { grid-template-columns: 1fr; }
     }
     @media (max-width: 900px) {
       .workspace { flex-direction: column; overflow: auto; }
       .sidebar { width: 100%; height: auto; max-height: 48vh; border-right: none; border-bottom: 1px solid var(--ui-border); }
       .preview-area { overflow: visible; padding: 16px; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .cal-cell { min-height: 76px; }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-left">
-      <span>🎨 约稿须知 & 例图生成器</span>
-      <span class="topbar-badge">支持自定义装饰素材</span>
+      <span>🎨 画师约稿工作台</span>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="mode-btn-sheet" onclick="switchAppMode('sheet')">✨ 须知 & 例图排版</button>
+        <button class="mode-btn" id="mode-btn-schedule" onclick="switchAppMode('schedule')">📅 排单 & 日历管理</button>
+      </div>
     </div>
     <div class="topbar-actions">
-      <button class="btn" onclick="togglePreviewOnly()" id="btn-preview-mode">👁️ 纯享预览</button>
       <button class="btn" onclick="exportConfig()">💾 保存配置</button>
       <button class="btn" onclick="document.getElementById('import-json').click()">📂 导入配置</button>
       <input type="file" id="import-json" accept=".json" style="display:none" onchange="importConfig(event)" />
-      <button class="btn btn-soft" onclick="exportPages()" id="btn-export-pages">📑 分页导出</button>
-      <button class="btn btn-primary" onclick="exportWhole()" id="btn-export-whole">🖼️ 导出整体长图</button>
+
+      <!-- 须知模式按钮 -->
+      <span id="actions-sheet" style="display:inline-flex; gap:8px; align-items:center;">
+        <button class="btn" onclick="togglePreviewOnly()" id="btn-preview-mode">👁️ 纯享预览</button>
+        <button class="btn btn-soft" onclick="exportPages()" id="btn-export-pages">📑 分页导出</button>
+        <button class="btn btn-primary" onclick="exportWhole()" id="btn-export-whole">🖼️ 导出整体长图</button>
+      </span>
+
+      <!-- 排单模式按钮 -->
+      <span id="actions-schedule" class="hidden" style="display:inline-flex; gap:8px; align-items:center;">
+        <button class="btn btn-soft" onclick="exportCalendarImage()" id="btn-export-cal">📸 导出本月日历图</button>
+        <button class="btn btn-primary" onclick="openOrderModal(null)">+ 新增排单</button>
+      </span>
     </div>
   </header>
 
-  <div class="workspace">
+  <!-- 模式一：须知与例图排版 -->
+  <div class="workspace" id="mode-sheet">
     <aside class="sidebar">
       <div class="tabs">
         <button class="tab-btn active" id="tab-style" onclick="switchTab('style')">✨ 外观与贴纸</button>
@@ -929,9 +1080,78 @@
     </main>
   </div>
 
+  <!-- 模式二：排单与日历管理 -->
+  <div class="schedule-workspace hidden" id="mode-schedule">
+    <div class="schedule-container" id="schedule-root"></div>
+  </div>
+
+  <!-- 新增/编辑排单弹窗 -->
+  <div class="modal-backdrop hidden" id="order-modal" onclick="if(event.target===this) closeOrderModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span id="order-modal-title">新增排单记录</span>
+        <button class="icon-btn" onclick="closeOrderModal()">✕</button>
+      </div>
+      <form onsubmit="saveOrderFromModal(event)" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+        <div class="modal-body" id="order-modal-body"></div>
+        <div class="modal-footer">
+          <div id="order-modal-left-btn"></div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn" onclick="closeOrderModal()">取消</button>
+            <button type="submit" class="btn btn-primary">保存排单</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
+    /* ==================== 工具函数 ==================== */
+    function uid() {
+      return 'id_' + Math.random().toString(36).slice(2, 9);
+    }
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function escBr(str) {
+      return esc(str).replace(/\n/g, '<br>');
+    }
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+    function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+    function formatLocalDate(d) {
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
+    function parseLocalDate(str) {
+      if (!str) return null;
+      const parts = str.split('-').map(Number);
+      if (parts.length !== 3) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+    function addDays(dateStr, days) {
+      const d = parseLocalDate(dateStr) || new Date();
+      d.setDate(d.getDate() + days);
+      return formatLocalDate(d);
+    }
+    function diffDays(fromStr, toStr) {
+      const a = parseLocalDate(fromStr);
+      const b = parseLocalDate(toStr);
+      if (!a || !b) return 0;
+      return Math.round((b - a) / 86400000);
+    }
+
+    /* ==================== 须知排版状态与初始化 ==================== */
     const THEMES = [
       { id: 'sea-salt', name: '海盐苏打', bg: '#eef6fc', accent: '#3b82f6' },
       { id: 'mint', name: '薄荷奶绿', bg: '#effcf5', accent: '#10b981' },
@@ -1057,16 +1277,6 @@
       return base;
     }
 
-    let state = loadState();
-    let activeTab = 'style';
-    let currentPageIdx = 0;
-    let selectedBlockId = state.pages[0]?.blocks[0]?.id || null;
-    let selectedStickerId = null;
-
-    function uid() {
-      return 'id_' + Math.random().toString(36).slice(2, 9);
-    }
-
     function loadState() {
       try {
         const raw = localStorage.getItem('artist_commission_sheet_v1');
@@ -1086,26 +1296,734 @@
       } catch (e) {}
     }
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(el._timer);
-      el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+    /* ==================== 排单数据状态与初始化 ==================== */
+    const ORDER_STATUS_MAP = {
+      queued:    { label: '排队中', cls: 'st-queued', color: '#64748b' },
+      drawing:   { label: '绘制中', cls: 'st-drawing', color: '#3b82f6' },
+      review:    { label: '待确认', cls: 'st-review', color: '#f59e0b' },
+      done:      { label: '已完成', cls: 'st-done', color: '#10b981' },
+      cancelled: { label: '已取消', cls: 'st-cancelled', color: '#ef4444' }
+    };
+    const PAYMENT_STATUS_MAP = {
+      unpaid:  { label: '未付款', cls: 'pay-unpaid' },
+      deposit: { label: '已付定金', cls: 'pay-deposit' },
+      full:    { label: '已付全款', cls: 'pay-full' }
+    };
+
+    function createDefaultOrders() {
+      const today = formatLocalDate(new Date());
+      return [
+        {
+          id: uid(),
+          clientName: '示例单主 · 小草莓',
+          contact: 'QQ 987654321',
+          commissionType: '精草半身 / 双人贴贴',
+          price: 440,
+          paymentStatus: 'deposit',
+          startDate: today,
+          endDate: addDays(today, 5),
+          status: 'drawing',
+          note: '双人互动贴贴，白发蓝眼女生+黑发男生，需要附带透明底PNG。'
+        },
+        {
+          id: uid(),
+          clientName: '示例单主 · 桃子汽水',
+          contact: '微信 taozi_02',
+          commissionType: '日系平涂正比头像',
+          price: 150,
+          paymentStatus: 'full',
+          startDate: addDays(today, 6),
+          endDate: addDays(today, 9),
+          status: 'queued',
+          note: '浅粉色背景+小兔发卡，不要太浓的阴影。'
+        }
+      ];
     }
 
-    function esc(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    function loadOrders() {
+      try {
+        const raw = localStorage.getItem('artist_commission_orders_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return createDefaultOrders();
     }
 
-    function escBr(str) {
-      return esc(str).replace(/\n/g, '<br>');
+    function saveOrders() {
+      try {
+        localStorage.setItem('artist_commission_orders_v1', JSON.stringify(orders));
+      } catch (e) {}
     }
 
+    let state = loadState();
+    let orders = loadOrders();
+    let appMode = 'sheet'; // 'sheet' | 'schedule'
+    let activeTab = 'style';
+    let currentPageIdx = 0;
+    let selectedBlockId = state.pages[0]?.blocks[0]?.id || null;
+    let selectedStickerId = null;
+
+    // 排单日历视图状态
+    const _now = new Date();
+    let calYear = _now.getFullYear();
+    let calMonth = _now.getMonth(); // 0-11
+    let selectedCalDate = formatLocalDate(_now);
+    let scheduleSubView = 'calendar'; // 'calendar' | 'table'
+    let orderSearch = '';
+    let orderStatusFilter = 'all';
+    let hideIncomeAmount = false;
+    let maskPrivacyExport = true;
+    let editingOrderId = null;
+
+    /* ==================== 模式切换 ==================== */
+    function switchAppMode(mode) {
+      appMode = mode;
+      document.getElementById('mode-btn-sheet').classList.toggle('active', mode === 'sheet');
+      document.getElementById('mode-btn-schedule').classList.toggle('active', mode === 'schedule');
+      document.getElementById('mode-sheet').classList.toggle('hidden', mode !== 'sheet');
+      document.getElementById('mode-schedule').classList.toggle('hidden', mode !== 'schedule');
+      document.getElementById('actions-sheet').classList.toggle('hidden', mode !== 'sheet');
+      document.getElementById('actions-schedule').classList.toggle('hidden', mode !== 'schedule');
+
+      if (mode === 'schedule') {
+        renderScheduleWorkspace();
+      } else {
+        renderSidebar();
+        renderPreview();
+      }
+    }
+
+    /* ==================== 排单工作区渲染 ==================== */
+    function renderScheduleWorkspace() {
+      const root = document.getElementById('schedule-root');
+      const todayStr = formatLocalDate(new Date());
+      const monthPrefix = calYear + '-' + pad2(calMonth + 1);
+
+      const activeOrders = orders.filter(o => o.status !== 'done' && o.status !== 'cancelled');
+      const urgentCount = activeOrders.filter(o => {
+        const end = o.endDate || o.startDate;
+        if (!end) return false;
+        const left = diffDays(todayStr, end);
+        return left <= 3;
+      }).length;
+
+      const monthOrders = orders.filter(o => {
+        if (o.status === 'cancelled') return false;
+        const s = o.startDate || '';
+        const e = o.endDate || s;
+        const monthStart = monthPrefix + '-01';
+        const monthEnd = monthPrefix + '-31';
+        return s <= monthEnd && e >= monthStart;
+      });
+      const monthIncome = monthOrders.reduce((sum, o) => sum + (parseFloat(o.price) || 0), 0);
+
+      root.innerHTML = `
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-label"><span>📌 进行中 / 待画排单</span></div>
+            <div class="stat-val">${activeOrders.length} 单</div>
+            <div class="stat-sub">累计全部有效排单 ${orders.filter(o => o.status !== 'cancelled').length} 单</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label"><span>⏰ 临近截稿（3天内含逾期）</span></div>
+            <div class="stat-val" style="color:${urgentCount > 0 ? '#dc2626' : '#0f172a'}">${urgentCount} 单</div>
+            <div class="stat-sub">${urgentCount > 0 ? '请优先安排赶稿进度~' : '近期档期从容'}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label"><span>📅 ${calMonth + 1}月排单数量</span></div>
+            <div class="stat-val">${monthOrders.length} 单</div>
+            <div class="stat-sub">不含已取消订单</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">
+              <span>💰 ${calMonth + 1}月预计稿酬</span>
+              <button class="btn btn-sm" style="padding:2px 7px;font-size:11px;" onclick="toggleHideIncome()">${hideIncomeAmount ? '👁️ 显示' : '🙈 隐藏'}</button>
+            </div>
+            <div class="stat-val">${hideIncomeAmount ? '¥ ****' : '¥ ' + monthIncome.toLocaleString()}</div>
+            <div class="stat-sub">按本月相关档期稿价合计</div>
+          </div>
+        </div>
+
+        <div class="schedule-bar">
+          <div class="schedule-bar-left">
+            <div class="pill-group">
+              <button class="pill-opt ${scheduleSubView === 'calendar' ? 'active' : ''}" onclick="setScheduleSubView('calendar')">📅 日历 + 侧边明细</button>
+              <button class="pill-opt ${scheduleSubView === 'table' ? 'active' : ''}" onclick="setScheduleSubView('table')">📋 全部排单总表</button>
+            </div>
+            <input type="text" class="form-input" style="width:190px;padding:5px 10px;" placeholder="🔍 搜索单主 / 稿件类型..."
+              value="${esc(orderSearch)}" oninput="orderSearch=this.value; renderScheduleContentOnly()" />
+            <select class="form-select" style="width:120px;padding:5px 8px;" onchange="orderStatusFilter=this.value; renderScheduleContentOnly()">
+              <option value="all" ${orderStatusFilter==='all'?'selected':''}>全部进度</option>
+              <option value="queued" ${orderStatusFilter==='queued'?'selected':''}>排队中</option>
+              <option value="drawing" ${orderStatusFilter==='drawing'?'selected':''}>绘制中</option>
+              <option value="review" ${orderStatusFilter==='review'?'selected':''}>待确认</option>
+              <option value="done" ${orderStatusFilter==='done'?'selected':''}>已完成</option>
+              <option value="cancelled" ${orderStatusFilter==='cancelled'?'selected':''}>已取消</option>
+            </select>
+          </div>
+          <div class="schedule-bar-right">
+            <label style="font-size:12px;color:#475569;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" ${maskPrivacyExport ? 'checked' : ''} onchange="maskPrivacyExport=this.checked" />
+              导出日历图时自动脱敏（隐藏联系方式/稿价/打码昵称）
+            </label>
+          </div>
+        </div>
+
+        <div id="schedule-content-area"></div>
+      `;
+
+      renderScheduleContentOnly();
+    }
+
+    function getFilteredOrders() {
+      const q = orderSearch.trim().toLowerCase();
+      return orders.filter(o => {
+        if (orderStatusFilter !== 'all' && o.status !== orderStatusFilter) return false;
+        if (q) {
+          const hay = `${o.clientName} ${o.contact} ${o.commissionType} ${o.note}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
+    }
+
+    function renderScheduleContentOnly() {
+      const container = document.getElementById('schedule-content-area');
+      if (!container) return;
+
+      if (scheduleSubView === 'calendar') {
+        container.innerHTML = `
+          <div class="schedule-split">
+            <div class="calendar-card" id="calendar-capture-box">
+              ${buildCalendarHTML(false)}
+            </div>
+            <div class="order-side-card">
+              ${buildOrderSidePanelHTML()}
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="table-card">
+            ${buildOrderTableHTML()}
+          </div>
+        `;
+      }
+    }
+
+    function buildCalendarHTML(isExportingPrivacy) {
+      const firstDay = new Date(calYear, calMonth, 1);
+      const lastDay = new Date(calYear, calMonth + 1, 0);
+      const daysInMonth = lastDay.getDate();
+      // 周一为第一天 (0=周一 ... 6=周日)
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+      const todayStr = formatLocalDate(new Date());
+
+      const filtered = getFilteredOrders();
+
+      let cellsHTML = '';
+      for (let i = 0; i < totalCells; i++) {
+        const cellDate = new Date(calYear, calMonth, 1 - startOffset + i);
+        const dateStr = formatLocalDate(cellDate);
+        const isOther = cellDate.getMonth() !== calMonth;
+        const isToday = dateStr === todayStr;
+        const isSel = !isExportingPrivacy && dateStr === selectedCalDate;
+
+        const dayOrders = filtered.filter(o => {
+          if (isExportingPrivacy && o.status === 'cancelled') return false;
+          const s = o.startDate || '';
+          const e = o.endDate || s;
+          return dateStr >= s && dateStr <= e;
+        });
+
+        const maxShow = isExportingPrivacy ? 4 : 3;
+        const visibleOrders = dayOrders.slice(0, maxShow);
+        const extra = dayOrders.length - visibleOrders.length;
+
+        const pillsHTML = visibleOrders.map(o => {
+          const stInfo = ORDER_STATUS_MAP[o.status] || ORDER_STATUS_MAP.queued;
+          const isStart = dateStr === o.startDate;
+          const isEnd = dateStr === (o.endDate || o.startDate);
+          let mark = '';
+          if (isStart && isEnd) mark = '● ';
+          else if (isStart) mark = '▶ ';
+          else if (isEnd) mark = '🏁 ';
+
+          let displayName = o.clientName || '单主';
+          if (isExportingPrivacy) {
+            displayName = displayName.slice(0, 1) + '**';
+          }
+          const label = `${mark}${displayName} · ${o.commissionType || '约稿'}`;
+
+          return `
+            <div class="cal-event-pill ${stInfo.cls}"
+                 title="${esc(label)}"
+                 onclick="event.stopPropagation(); openOrderModal('${o.id}')">
+              ${esc(label)}
+            </div>
+          `;
+        }).join('');
+
+        cellsHTML += `
+          <div class="cal-cell ${isOther ? 'is-other-month' : ''} ${isToday ? 'is-today' : ''} ${isSel ? 'is-selected' : ''}"
+               onclick="selectCalDate('${dateStr}')">
+            <div class="cal-cell-top">
+              <span class="cal-day-num">${cellDate.getDate()}</span>
+              ${dayOrders.length > 0 ? `<span class="cal-day-count">${dayOrders.length}单</span>` : ''}
+            </div>
+            ${pillsHTML}
+            ${extra > 0 ? `<div style="font-size:10px;color:#64748b;padding-left:3px;">+${extra} 条更多</div>` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="cal-header">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="cal-title">${calYear}年 ${calMonth + 1}月 排单日历</span>
+            <div style="display:flex;gap:4px;" data-html2canvas-ignore="true">
+              <button class="btn btn-sm" onclick="changeCalMonth(-1)">◀ 上月</button>
+              <button class="btn btn-sm" onclick="goCalToday()">今天</button>
+              <button class="btn btn-sm" onclick="changeCalMonth(1)">下月 ▶</button>
+            </div>
+          </div>
+          <div class="cal-legend">
+            <span><i class="legend-dot" style="background:#64748b"></i>排队中</span>
+            <span><i class="legend-dot" style="background:#3b82f6"></i>绘制中</span>
+            <span><i class="legend-dot" style="background:#f59e0b"></i>待确认</span>
+            <span><i class="legend-dot" style="background:#10b981"></i>已完成</span>
+            <span style="color:#94a3b8;">(▶开始 🏁截稿)</span>
+          </div>
+        </div>
+        <div class="cal-weekdays">
+          <div class="cal-weekday">周一</div>
+          <div class="cal-weekday">周二</div>
+          <div class="cal-weekday">周三</div>
+          <div class="cal-weekday">周四</div>
+          <div class="cal-weekday">周五</div>
+          <div class="cal-weekday" style="color:#3b82f6;">周六</div>
+          <div class="cal-weekday" style="color:#3b82f6;">周日</div>
+        </div>
+        <div class="cal-grid">
+          ${cellsHTML}
+        </div>
+      `;
+    }
+
+    function buildOrderSidePanelHTML() {
+      const filtered = getFilteredOrders();
+      const dayOrders = filtered.filter(o => {
+        const s = o.startDate || '';
+        const e = o.endDate || s;
+        return selectedCalDate >= s && selectedCalDate <= e;
+      });
+
+      const titleText = selectedCalDate ? `${selectedCalDate} 当日排单 (${dayOrders.length})` : '全部排单';
+      const listToShow = dayOrders.length > 0 ? dayOrders : [];
+
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:15px;font-weight:800;color:#0f172a;">${titleText}</div>
+            <div style="font-size:11.5px;color:#64748b;">点击左侧日历格子可切换日期查看</div>
+          </div>
+          <button class="btn btn-sm btn-primary" onclick="openOrderModal(null, '${selectedCalDate}')">+ 这天排一单</button>
+        </div>
+
+        <div class="order-card-list">
+          ${listToShow.length === 0 ? `
+            <div style="text-align:center;padding:28px 14px;background:#f8fafc;border-radius:10px;border:1px dashed #cbd5e1;color:#64748b;font-size:13px;">
+              ${selectedCalDate} 暂无排单记录<br>
+              <span style="font-size:12px;color:#94a3b8;">可以点击上方按钮新增，或查看下方全部排单</span>
+            </div>
+          ` : listToShow.map(o => buildOrderCardHTML(o)).join('')}
+
+          ${filtered.length > 0 ? `
+            <div style="margin-top:10px;padding-top:12px;border-top:1px solid #e2e8f0;">
+              <div style="font-size:12.5px;font-weight:700;color:#475569;margin-bottom:8px;">
+                📋 全部有效排单概览 (${filtered.length})
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${filtered.map(o => buildOrderCardHTML(o)).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function getDeadlineBadge(o) {
+      if (o.status === 'done' || o.status === 'cancelled') return '';
+      const todayStr = formatLocalDate(new Date());
+      const end = o.endDate || o.startDate;
+      if (!end) return '';
+      const left = diffDays(todayStr, end);
+      if (left < 0) return `<span class="deadline-tag dl-urgent">已逾期 ${Math.abs(left)} 天</span>`;
+      if (left === 0) return `<span class="deadline-tag dl-urgent">今日截稿</span>`;
+      if (left <= 3) return `<span class="deadline-tag dl-soon">还剩 ${left} 天</span>`;
+      return `<span class="deadline-tag dl-normal">还剩 ${left} 天</span>`;
+    }
+
+    function buildOrderCardHTML(o) {
+      const stInfo = ORDER_STATUS_MAP[o.status] || ORDER_STATUS_MAP.queued;
+      const payInfo = PAYMENT_STATUS_MAP[o.paymentStatus] || PAYMENT_STATUS_MAP.unpaid;
+      const dateSpan = (o.endDate && o.endDate !== o.startDate)
+        ? `${o.startDate} ~ ${o.endDate}`
+        : (o.startDate || '未设日期');
+
+      return `
+        <div class="order-item-card">
+          <div class="order-item-head">
+            <div>
+              <span class="order-client">${esc(o.clientName || '未填单主')}</span>
+              <span class="badge-status ${stInfo.cls}" style="margin-left:6px;">${stInfo.label}</span>
+            </div>
+            <div style="font-weight:800;font-size:15px;color:#0f172a;">
+              ${hideIncomeAmount ? '¥ ***' : '¥ ' + esc(o.price || 0)}
+            </div>
+          </div>
+          <div class="order-meta-line">
+            <span>🎨 <b>${esc(o.commissionType || '未填类型')}</b></span>
+            <span class="badge-status ${payInfo.cls}">${payInfo.label}</span>
+          </div>
+          <div class="order-meta-line">
+            <span>📞 ${esc(o.contact || '无联系方式')}</span>
+          </div>
+          <div class="order-meta-line">
+            <span>📅 ${esc(dateSpan)}</span>
+            ${getDeadlineBadge(o)}
+          </div>
+          ${o.note ? `<div class="order-note">${escBr(o.note)}</div>` : ''}
+          <div class="order-item-foot">
+            <select class="form-select" style="width:auto;padding:3px 8px;font-size:12px;" onchange="quickUpdateOrderStatus('${o.id}', this.value)">
+              ${Object.entries(ORDER_STATUS_MAP).map(([k, v]) => `<option value="${k}" ${o.status===k?'selected':''}>进度：${v.label}</option>`).join('')}
+            </select>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm" onclick="openOrderModal('${o.id}')">✏️ 编辑</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteOrder('${o.id}')">删除</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildOrderTableHTML() {
+      const filtered = getFilteredOrders();
+      if (filtered.length === 0) {
+        return `<div style="text-align:center;padding:40px;color:#94a3b8;">没有符合条件的排单记录，点击右上角“+ 新增排单”开始记录吧！</div>`;
+      }
+      return `
+        <div class="order-table-wrap">
+          <table class="order-table">
+            <thead>
+              <tr>
+                <th>单主账号 / 昵称</th>
+                <th>联系方式</th>
+                <th>排的什么单 & 要求</th>
+                <th>稿价 & 付款</th>
+                <th>起止日期</th>
+                <th>进度状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.map(o => {
+                const payInfo = PAYMENT_STATUS_MAP[o.paymentStatus] || PAYMENT_STATUS_MAP.unpaid;
+                const dateSpan = (o.endDate && o.endDate !== o.startDate)
+                  ? `${o.startDate} 至 ${o.endDate}`
+                  : (o.startDate || '-');
+                return `
+                  <tr>
+                    <td><b>${esc(o.clientName || '未命名')}</b></td>
+                    <td>${esc(o.contact || '-')}</td>
+                    <td style="max-width:260px;">
+                      <div style="font-weight:600;color:#1e293b;">${esc(o.commissionType || '-')}</div>
+                      ${o.note ? `<div style="font-size:12px;color:#64748b;margin-top:3px;">${escBr(o.note)}</div>` : ''}
+                    </td>
+                    <td>
+                      <div style="font-weight:800;">${hideIncomeAmount ? '¥ ***' : '¥ ' + esc(o.price || 0)}</div>
+                      <select class="form-select" style="width:auto;padding:2px 6px;font-size:11px;margin-top:4px;" onchange="quickUpdatePaymentStatus('${o.id}', this.value)">
+                        ${Object.entries(PAYMENT_STATUS_MAP).map(([k, v]) => `<option value="${k}" ${o.paymentStatus===k?'selected':''}>${v.label}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td>
+                      <div>${esc(dateSpan)}</div>
+                      <div style="margin-top:4px;">${getDeadlineBadge(o)}</div>
+                    </td>
+                    <td>
+                      <select class="form-select" style="width:auto;padding:4px 8px;font-size:12px;" onchange="quickUpdateOrderStatus('${o.id}', this.value)">
+                        ${Object.entries(ORDER_STATUS_MAP).map(([k, v]) => `<option value="${k}" ${o.status===k?'selected':''}>${v.label}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-sm" onclick="openOrderModal('${o.id}')">编辑</button>
+                      <button class="btn btn-sm btn-danger" onclick="deleteOrder('${o.id}')">删除</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    /* ==================== 排单交互操作 ==================== */
+    function setScheduleSubView(v) {
+      scheduleSubView = v;
+      renderScheduleWorkspace();
+    }
+    function toggleHideIncome() {
+      hideIncomeAmount = !hideIncomeAmount;
+      renderScheduleWorkspace();
+    }
+    function changeCalMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderScheduleWorkspace();
+    }
+    function goCalToday() {
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth();
+      selectedCalDate = formatLocalDate(now);
+      renderScheduleWorkspace();
+    }
+    function selectCalDate(dateStr) {
+      selectedCalDate = dateStr;
+      renderScheduleContentOnly();
+    }
+
+    function getSheetTiersForQuickPick() {
+      const tiers = [];
+      (state.pages || []).forEach(p => {
+        (p.blocks || []).forEach(b => {
+          if (b.type === 'tier' && b.title) {
+            const numMatch = String(b.price || '').match(/\d+(\.\d+)?/);
+            tiers.push({
+              title: b.title,
+              price: numMatch ? numMatch[0] : ''
+            });
+          }
+        });
+      });
+      return tiers;
+    }
+
+    function openOrderModal(orderId, prefillDate) {
+      editingOrderId = orderId;
+      const existing = orderId ? orders.find(o => o.id === orderId) : null;
+      const todayStr = prefillDate || selectedCalDate || formatLocalDate(new Date());
+
+      const data = existing || {
+        clientName: '',
+        contact: '',
+        commissionType: '',
+        price: '',
+        paymentStatus: 'deposit',
+        startDate: todayStr,
+        endDate: addDays(todayStr, 7),
+        status: 'queued',
+        note: ''
+      };
+
+      document.getElementById('order-modal-title').textContent = existing ? '编辑排单记录' : '新增排单记录';
+      const quickTiers = getSheetTiersForQuickPick();
+
+      document.getElementById('order-modal-body').innerHTML = `
+        <div class="grid-2 form-row">
+          <div>
+            <label class="form-label">单主账号 / 昵称 *</label>
+            <input type="text" id="om-client" class="form-input" required value="${esc(data.clientName)}" placeholder="例如：小草莓 / 微博@xxx" />
+          </div>
+          <div>
+            <label class="form-label">联系方式</label>
+            <input type="text" id="om-contact" class="form-input" value="${esc(data.contact)}" placeholder="QQ / 微信 / 邮箱" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-label">排的什么单（稿件类型）</label>
+          <input type="text" id="om-type" class="form-input" value="${esc(data.commissionType)}" placeholder="例如：精草双人半身、正比头像" />
+          ${quickTiers.length > 0 ? `
+            <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+              <span style="font-size:11px;color:#6b7280;">快捷填入：</span>
+              ${quickTiers.map(t => `
+                <button type="button" class="pill-opt" style="padding:2px 8px;font-size:11px;"
+                  onclick="document.getElementById('om-type').value='${esc(t.title)}'; if(!document.getElementById('om-price').value && '${t.price}') document.getElementById('om-price').value='${t.price}';">
+                  ${esc(t.title)}
+                </button>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="grid-2 form-row">
+          <div>
+            <label class="form-label">稿价（元）</label>
+            <input type="number" step="any" id="om-price" class="form-input" value="${esc(data.price)}" placeholder="例如：220" />
+          </div>
+          <div>
+            <label class="form-label">付款状态</label>
+            <select id="om-pay" class="form-select">
+              <option value="unpaid" ${data.paymentStatus==='unpaid'?'selected':''}>🔴 未付款</option>
+              <option value="deposit" ${data.paymentStatus==='deposit'?'selected':''}>🟡 已付定金</option>
+              <option value="full" ${data.paymentStatus==='full'?'selected':''}>🟢 已付全款</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2 form-row">
+          <div>
+            <label class="form-label">接单 / 开始日期 *</label>
+            <input type="date" id="om-start" class="form-input" required value="${esc(data.startDate)}" />
+          </div>
+          <div>
+            <label class="form-label">预计截止 / 交稿日期</label>
+            <input type="date" id="om-end" class="form-input" value="${esc(data.endDate)}" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="form-label">排单进度</label>
+          <select id="om-status" class="form-select">
+            <option value="queued" ${data.status==='queued'?'selected':''}>⚪ 排队中（未动笔）</option>
+            <option value="drawing" ${data.status==='drawing'?'selected':''}>🔵 绘制中（草稿/细化）</option>
+            <option value="review" ${data.status==='review'?'selected':''}>🟡 待单主确认 / 修改中</option>
+            <option value="done" ${data.status==='done'?'selected':''}>🟢 已完成交付</option>
+            <option value="cancelled" ${data.status==='cancelled'?'selected':''}>🔴 已取消 / 退单</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label class="form-label">约稿要求 & 备忘记录</label>
+          <textarea id="om-note" class="form-textarea" placeholder="记录人设特点、动作要求、是否商用、需要透明底等...">${esc(data.note)}</textarea>
+        </div>
+      `;
+
+      document.getElementById('order-modal-left-btn').innerHTML = existing
+        ? `<button type="button" class="btn btn-danger" onclick="deleteOrder('${existing.id}', true)">删除此单</button>`
+        : '';
+
+      document.getElementById('order-modal').classList.remove('hidden');
+    }
+
+    function closeOrderModal() {
+      document.getElementById('order-modal').classList.add('hidden');
+      editingOrderId = null;
+    }
+
+    function saveOrderFromModal(e) {
+      e.preventDefault();
+      const startDate = document.getElementById('om-start').value;
+      let endDate = document.getElementById('om-end').value || startDate;
+      if (endDate < startDate) endDate = startDate;
+
+      const payload = {
+        id: editingOrderId || uid(),
+        clientName: document.getElementById('om-client').value.trim(),
+        contact: document.getElementById('om-contact').value.trim(),
+        commissionType: document.getElementById('om-type').value.trim(),
+        price: parseFloat(document.getElementById('om-price').value) || 0,
+        paymentStatus: document.getElementById('om-pay').value,
+        startDate,
+        endDate,
+        status: document.getElementById('om-status').value,
+        note: document.getElementById('om-note').value.trim()
+      };
+
+      if (editingOrderId) {
+        const idx = orders.findIndex(o => o.id === editingOrderId);
+        if (idx !== -1) orders[idx] = payload;
+        showToast('排单记录已更新');
+      } else {
+        orders.push(payload);
+        showToast('已添加新排单！');
+      }
+
+      selectedCalDate = startDate;
+      const d = parseLocalDate(startDate);
+      if (d) {
+        calYear = d.getFullYear();
+        calMonth = d.getMonth();
+      }
+      saveOrders();
+      closeOrderModal();
+      renderScheduleWorkspace();
+    }
+
+    function deleteOrder(orderId, fromModal = false) {
+      if (!confirm('确定删除这条排单记录吗？')) return;
+      orders = orders.filter(o => o.id !== orderId);
+      saveOrders();
+      if (fromModal) closeOrderModal();
+      renderScheduleWorkspace();
+      showToast('已删除排单记录');
+    }
+
+    function quickUpdateOrderStatus(orderId, status) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o) return;
+      o.status = status;
+      saveOrders();
+      renderScheduleWorkspace();
+      showToast('进度已更新为：' + (ORDER_STATUS_MAP[status]?.label || status));
+    }
+
+    function quickUpdatePaymentStatus(orderId, payStatus) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o) return;
+      o.paymentStatus = payStatus;
+      saveOrders();
+      renderScheduleWorkspace();
+      showToast('付款状态已更新');
+    }
+
+    async function exportCalendarImage() {
+      if (window._libsPromise) await window._libsPromise;
+      if (typeof html2canvas === 'undefined') {
+        alert('截图组件未能加载，请检查网络或将 html2canvas.min.js 下载到同目录下。');
+        return;
+      }
+      if (scheduleSubView !== 'calendar') {
+        scheduleSubView = 'calendar';
+        renderScheduleWorkspace();
+      }
+
+      const btn = document.getElementById('btn-export-cal');
+      btn.disabled = true;
+      btn.textContent = '⏳ 生成中...';
+
+      const calBox = document.getElementById('calendar-capture-box');
+      if (maskPrivacyExport) {
+        calBox.innerHTML = buildCalendarHTML(true);
+      }
+
+      try {
+        await new Promise(r => setTimeout(r, 120));
+        const canvas = await html2canvas(calBox, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff'
+        });
+        const tag = maskPrivacyExport ? '档期日历_脱敏' : '档期日历_完整';
+        downloadDataUrl(canvas.toDataURL('image/png'), `${calYear}年${calMonth + 1}月_${tag}.png`);
+        showToast('本月排单日历图已导出！');
+      } catch (err) {
+        console.error(err);
+        showToast('导出失败，请重试');
+      } finally {
+        renderScheduleContentOnly();
+        btn.disabled = false;
+        btn.textContent = '📸 导出本月日历图';
+      }
+    }
+
+    /* ==================== 模式一：须知排版逻辑 ==================== */
     function findBlockLocation(blockId) {
       for (let p = 0; p < state.pages.length; p++) {
         const idx = state.pages[p].blocks.findIndex(b => b.id === blockId);
@@ -1335,7 +2253,7 @@
           </div>
 
           <div style="text-align:center; padding-top:4px;">
-            <button class="btn btn-danger btn-sm" onclick="resetToDefault()">↺ 恢复默认模板</button>
+            <button class="btn btn-danger btn-sm" onclick="resetToDefault()">↺ 恢复默认排版模板</button>
           </div>
         `;
       } else {
@@ -1549,12 +2467,8 @@
     }
 
     function renderDecoMark() {
-      if (state.decoImage) {
-        return `<img class="deco-img-icon" src="${state.decoImage}" alt="deco" />`;
-      }
-      if (state.decoIcon) {
-        return `<span class="deco-mark" style="color:${esc(state.accentColor)}">${esc(state.decoIcon)}</span>`;
-      }
+      if (state.decoImage) return `<img class="deco-img-icon" src="${state.decoImage}" alt="deco" />`;
+      if (state.decoIcon) return `<span class="deco-mark" style="color:${esc(state.accentColor)}">${esc(state.decoIcon)}</span>`;
       return '';
     }
 
@@ -1766,7 +2680,6 @@
       `;
     }
 
-    // 贴纸拖拽逻辑
     function startDragSticker(e, stickerId) {
       e.preventDefault();
       e.stopPropagation();
@@ -1818,7 +2731,6 @@
       window.addEventListener('touchend', onUp);
     }
 
-    // 贴纸操作
     async function handleStickerUpload(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
@@ -1827,16 +2739,7 @@
       for (let i = 0; i < files.length; i++) {
         try {
           const src = await compressImage(files[i], 650, true);
-          const st = {
-            id: uid(),
-            src,
-            x: 260 + i * 24,
-            y: 80 + i * 24,
-            width: 140,
-            rotate: 0,
-            opacity: 1,
-            zLayer: 'front'
-          };
+          const st = { id: uid(), src, x: 260 + i * 24, y: 80 + i * 24, width: 140, rotate: 0, opacity: 1, zLayer: 'front' };
           page.stickers.push(st);
           selectedStickerId = st.id;
         } catch (err) {}
@@ -1854,7 +2757,6 @@
       renderSidebar();
       renderPreview();
     }
-
     function updateStickerField(stickerId, field, val, rerenderSidebar = false) {
       const loc = findStickerLocation(stickerId);
       if (!loc) return;
@@ -1863,7 +2765,6 @@
       if (rerenderSidebar) renderSidebar();
       renderPreview();
     }
-
     function centerSticker(stickerId) {
       const loc = findStickerLocation(stickerId);
       if (!loc) return;
@@ -1872,22 +2773,16 @@
       saveState();
       renderPreview();
     }
-
     function duplicateSticker(stickerId) {
       const loc = findStickerLocation(stickerId);
       if (!loc) return;
-      const copy = Object.assign({}, loc.sticker, {
-        id: uid(),
-        x: loc.sticker.x + 25,
-        y: loc.sticker.y + 25
-      });
+      const copy = Object.assign({}, loc.sticker, { id: uid(), x: loc.sticker.x + 25, y: loc.sticker.y + 25 });
       state.pages[loc.pageIdx].stickers.push(copy);
       selectedStickerId = copy.id;
       saveState();
       renderSidebar();
       renderPreview();
     }
-
     function moveStickerNextPage(stickerId) {
       const loc = findStickerLocation(stickerId);
       if (!loc) return;
@@ -1905,7 +2800,6 @@
       renderPreview();
       showToast(`贴纸已移至第 ${nextIdx + 1} 页`);
     }
-
     function deleteSticker(stickerId) {
       const loc = findStickerLocation(stickerId);
       if (!loc) return;
@@ -1916,71 +2810,36 @@
       renderPreview();
     }
 
-    // 自定义背景与标题图标
     async function handleBgImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
       try {
         state.bgImage = await compressImage(file, 1400, false);
-        saveState();
-        renderSidebar();
-        renderPreview();
+        saveState(); renderSidebar(); renderPreview();
         showToast('自定义背景图已应用');
-      } catch (e) {
-        showToast('背景图读取失败');
-      }
+      } catch (e) { showToast('背景图读取失败'); }
       event.target.value = '';
     }
-
-    function clearBgImage() {
-      state.bgImage = '';
-      saveState();
-      renderSidebar();
-      renderPreview();
-    }
-
-    function selectTextDeco(val) {
-      state.decoImage = '';
-      state.decoIcon = val;
-      saveState();
-      renderSidebar();
-      renderPreview();
-    }
-
+    function clearBgImage() { state.bgImage = ''; saveState(); renderSidebar(); renderPreview(); }
+    function selectTextDeco(val) { state.decoImage = ''; state.decoIcon = val; saveState(); renderSidebar(); renderPreview(); }
     async function handleDecoImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
       try {
         state.decoImage = await compressImage(file, 160, true);
-        saveState();
-        renderSidebar();
-        renderPreview();
+        saveState(); renderSidebar(); renderPreview();
         showToast('自定义标题小图标已应用');
-      } catch (e) {
-        showToast('图标读取失败');
-      }
+      } catch (e) { showToast('图标读取失败'); }
       event.target.value = '';
     }
+    function clearDecoImage() { state.decoImage = ''; saveState(); renderSidebar(); renderPreview(); }
 
-    function clearDecoImage() {
-      state.decoImage = '';
-      saveState();
-      renderSidebar();
-      renderPreview();
-    }
-
-    // 常规交互函数
     function applyTheme(themeId) {
       const t = THEMES.find(x => x.id === themeId);
       if (!t) return;
-      state.theme = t.id;
-      state.bgColor = t.bg;
-      state.accentColor = t.accent;
-      saveState();
-      renderSidebar();
-      renderPreview();
+      state.theme = t.id; state.bgColor = t.bg; state.accentColor = t.accent;
+      saveState(); renderSidebar(); renderPreview();
     }
-
     function updateStyle(key, val, rerenderSidebar = false) {
       state[key] = val;
       if (key === 'bgColor' || key === 'accentColor') state.theme = 'custom';
@@ -1988,99 +2847,58 @@
       if (rerenderSidebar) renderSidebar();
       renderPreview();
     }
-
     function switchPage(idx) {
       currentPageIdx = idx;
       const first = state.pages[idx]?.blocks[0];
       selectedBlockId = first ? first.id : null;
       selectedStickerId = null;
-      renderPreview();
-      renderSidebar();
+      renderPreview(); renderSidebar();
     }
-
     function addPage() {
       state.pages.push({ id: uid(), blocks: [], stickers: [] });
       currentPageIdx = state.pages.length - 1;
-      selectedBlockId = null;
-      selectedStickerId = null;
-      saveState();
-      renderPreview();
-      switchTab('content');
+      selectedBlockId = null; selectedStickerId = null;
+      saveState(); renderPreview(); switchTab('content');
       showToast('已新建第 ' + state.pages.length + ' 页');
     }
-
     function deleteCurrentPage() {
-      if (state.pages.length <= 1) {
-        showToast('至少需要保留 1 页哦');
-        return;
-      }
+      if (state.pages.length <= 1) { showToast('至少需要保留 1 页哦'); return; }
       if (!confirm(`确定删除第 ${currentPageIdx + 1} 页吗？`)) return;
       state.pages.splice(currentPageIdx, 1);
       if (currentPageIdx >= state.pages.length) currentPageIdx = state.pages.length - 1;
       selectedBlockId = state.pages[currentPageIdx]?.blocks[0]?.id || null;
       selectedStickerId = null;
-      saveState();
-      renderPreview();
-      renderSidebar();
+      saveState(); renderPreview(); renderSidebar();
     }
-
     function clickBlockOnCanvas(blockId) {
       const loc = findBlockLocation(blockId);
       if (!loc) return;
       currentPageIdx = loc.pageIdx;
-      selectedBlockId = blockId;
-      selectedStickerId = null;
-      switchTab('content');
-      renderPreview();
+      selectedBlockId = blockId; selectedStickerId = null;
+      switchTab('content'); renderPreview();
     }
-
     function selectBlock(blockId) {
-      selectedBlockId = blockId;
-      selectedStickerId = null;
-      renderSidebar();
-      renderPreview();
+      selectedBlockId = blockId; selectedStickerId = null;
+      renderSidebar(); renderPreview();
     }
-
     function addBlock(type) {
       const page = state.pages[currentPageIdx];
       let newBlock;
       if (type === 'profile') {
-        newBlock = {
-          id: uid(), type: 'profile', avatar: '', name: '画师笔名', badgeText: '接稿中 OPEN', badgeType: 'open',
-          bio: '这里是画师简介与接稿方向说明~', contacts: [{ label: 'QQ', value: '123456' }]
-        };
+        newBlock = { id: uid(), type: 'profile', avatar: '', name: '画师笔名', badgeText: '接稿中 OPEN', badgeType: 'open', bio: '这里是画师简介与接稿方向说明~', contacts: [{ label: 'QQ', value: '123456' }] };
       } else if (type === 'tags') {
-        newBlock = {
-          id: uid(), type: 'tags', title: '偏好与婉拒', likeTitle: '♥ 擅长', likes: ['日系', '少女'],
-          dislikeTitle: '✕ 婉拒', dislikes: ['急单', '写实']
-        };
+        newBlock = { id: uid(), type: 'tags', title: '偏好与婉拒', likeTitle: '♥ 擅长', likes: ['日系', '少女'], dislikeTitle: '✕ 婉拒', dislikes: ['急单', '写实'] };
       } else if (type === 'tier') {
-        newBlock = {
-          id: uid(), type: 'tier', title: '新稿件档位', price: '¥ 200', turnaround: '工期 7 天',
-          desc: '请填写该档位的绘制内容、尺寸与加价说明。', cols: 2, images: []
-        };
+        newBlock = { id: uid(), type: 'tier', title: '新稿件档位', price: '¥ 200', turnaround: '工期 7 天', desc: '请填写该档位的绘制内容、尺寸与加价说明。', cols: 2, images: [] };
       } else if (type === 'workflow') {
-        newBlock = {
-          id: uid(), type: 'workflow', title: '约稿流程',
-          steps: [
-            { title: '沟通需求', desc: '确认设定与排单' },
-            { title: '支付定金', desc: '付款后开始绘制' },
-            { title: '确认成图', desc: '付尾款交付原图' }
-          ]
-        };
+        newBlock = { id: uid(), type: 'workflow', title: '约稿流程', steps: [{ title: '沟通需求', desc: '确认设定与排单' }, { title: '支付定金', desc: '付款后开始绘制' }, { title: '确认成图', desc: '付尾款交付原图' }] };
       } else {
-        newBlock = {
-          id: uid(), type: 'rules', title: '约稿须知',
-          items: ['默认私稿价，商用需 ×2，买断 ×3。', '草稿阶段可修改 2 次，成图仅微调。']
-        };
+        newBlock = { id: uid(), type: 'rules', title: '约稿须知', items: ['默认私稿价，商用需 ×2，买断 ×3。', '草稿阶段可修改 2 次，成图仅微调。'] };
       }
       page.blocks.push(newBlock);
       selectedBlockId = newBlock.id;
-      saveState();
-      renderSidebar();
-      renderPreview();
+      saveState(); renderSidebar(); renderPreview();
     }
-
     function moveBlock(blockId, dir) {
       const loc = findBlockLocation(blockId);
       if (!loc) return;
@@ -2088,41 +2906,26 @@
       const target = loc.blockIdx + dir;
       if (target < 0 || target >= arr.length) return;
       [arr[loc.blockIdx], arr[target]] = [arr[target], arr[loc.blockIdx]];
-      saveState();
-      renderSidebar();
-      renderPreview();
+      saveState(); renderSidebar(); renderPreview();
     }
-
     function moveBlockPage(blockId, dir) {
       const loc = findBlockLocation(blockId);
       if (!loc) return;
       let targetPage = (loc.pageIdx + dir + state.pages.length) % state.pages.length;
-      if (targetPage === loc.pageIdx) {
-        showToast('当前只有 1 页，可点击右上角“新建分页”');
-        return;
-      }
+      if (targetPage === loc.pageIdx) { showToast('当前只有 1 页，可点击右上角“新建分页”'); return; }
       const [blk] = state.pages[loc.pageIdx].blocks.splice(loc.blockIdx, 1);
       state.pages[targetPage].blocks.push(blk);
-      currentPageIdx = targetPage;
-      selectedBlockId = blk.id;
-      saveState();
-      renderSidebar();
-      renderPreview();
+      currentPageIdx = targetPage; selectedBlockId = blk.id;
+      saveState(); renderSidebar(); renderPreview();
       showToast(`已移动至第 ${targetPage + 1} 页`);
     }
-
     function deleteBlock(blockId) {
       const loc = findBlockLocation(blockId);
       if (!loc) return;
       state.pages[loc.pageIdx].blocks.splice(loc.blockIdx, 1);
-      if (selectedBlockId === blockId) {
-        selectedBlockId = state.pages[loc.pageIdx].blocks[0]?.id || null;
-      }
-      saveState();
-      renderSidebar();
-      renderPreview();
+      if (selectedBlockId === blockId) selectedBlockId = state.pages[loc.pageIdx].blocks[0]?.id || null;
+      saveState(); renderSidebar(); renderPreview();
     }
-
     function updateBlockField(blockId, field, value, rerenderSidebar = false) {
       const loc = findBlockLocation(blockId);
       if (!loc) return;
@@ -2131,7 +2934,6 @@
       if (rerenderSidebar) renderSidebar();
       renderPreview();
     }
-
     function addContact(blockId) {
       const loc = findBlockLocation(blockId);
       if (!loc) return;
@@ -2150,14 +2952,12 @@
       loc.block.contacts.splice(idx, 1);
       saveState(); renderSidebar(); renderPreview();
     }
-
     function updateTagsList(blockId, key, val) {
       const loc = findBlockLocation(blockId);
       if (!loc) return;
       loc.block[key] = val.split(/[，,]/).map(s => s.trim()).filter(Boolean);
       saveState(); renderPreview();
     }
-
     function addStep(blockId) {
       const loc = findBlockLocation(blockId);
       if (!loc) return;
@@ -2176,7 +2976,6 @@
       loc.block.steps.splice(idx, 1);
       saveState(); renderSidebar(); renderPreview();
     }
-
     function updateRulesItems(blockId, val) {
       const loc = findBlockLocation(blockId);
       if (!loc) return;
@@ -2184,29 +2983,18 @@
       saveState(); renderPreview();
     }
 
-    // 图片处理（支持保留透明 PNG 通道）
     function compressImage(file, maxWidth = 1300, preferPng = false) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = e => {
           const img = new Image();
           img.onload = () => {
-            let w = img.width;
-            let h = img.height;
-            if (w > maxWidth) {
-              h = Math.round(h * (maxWidth / w));
-              w = maxWidth;
-            }
+            let w = img.width, h = img.height;
+            if (w > maxWidth) { h = Math.round(h * (maxWidth / w)); w = maxWidth; }
             const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
-            if (preferPng) {
-              resolve(canvas.toDataURL('image/png'));
-            } else {
-              resolve(canvas.toDataURL('image/webp', 0.9));
-            }
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(preferPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/webp', 0.9));
           };
           img.onerror = reject;
           img.src = e.target.result;
@@ -2223,15 +3011,10 @@
         const dataUrl = await compressImage(file, 450, true);
         updateBlockField(blockId, 'avatar', dataUrl, true);
         showToast('头像已更新');
-      } catch (e) {
-        showToast('图片读取失败');
-      }
+      } catch (e) { showToast('图片读取失败'); }
       event.target.value = '';
     }
-
-    function clearAvatar(blockId) {
-      updateBlockField(blockId, 'avatar', '', true);
-    }
+    function clearAvatar(blockId) { updateBlockField(blockId, 'avatar', '', true); }
 
     async function handleTierImagesUpload(event, blockId) {
       const files = Array.from(event.target.files || []);
@@ -2245,20 +3028,15 @@
           loc.block.images.push({ src });
         } catch (e) {}
       }
-      saveState();
-      renderSidebar();
-      renderPreview();
+      saveState(); renderSidebar(); renderPreview();
       event.target.value = '';
       showToast(`已添加 ${files.length} 张例图`);
     }
-
     function deleteTierImage(blockId, idx) {
       const loc = findBlockLocation(blockId);
       if (!loc) return;
       loc.block.images.splice(idx, 1);
-      saveState();
-      renderSidebar();
-      renderPreview();
+      saveState(); renderSidebar(); renderPreview();
     }
 
     async function exportWhole() {
@@ -2268,13 +3046,10 @@
         return;
       }
       const btn = document.getElementById('btn-export-whole');
-      btn.disabled = true;
-      btn.textContent = '⏳ 生成中...';
+      btn.disabled = true; btn.textContent = '⏳ 生成中...';
 
-      const prevBlock = selectedBlockId;
-      const prevSticker = selectedStickerId;
-      selectedBlockId = null;
-      selectedStickerId = null;
+      const prevBlock = selectedBlockId, prevSticker = selectedStickerId;
+      selectedBlockId = null; selectedStickerId = null;
       renderPreview();
 
       const area = document.getElementById('export-canvas-area');
@@ -2282,23 +3057,16 @@
 
       try {
         await new Promise(r => setTimeout(r, 140));
-        const canvas = await html2canvas(area, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: state.bgColor
-        });
+        const canvas = await html2canvas(area, { scale: 2, useCORS: true, backgroundColor: state.bgColor });
         downloadDataUrl(canvas.toDataURL('image/png'), '约稿须知_整体长图.png');
         showToast('整体长图导出成功！');
       } catch (err) {
-        console.error(err);
-        showToast('导出失败，请重试');
+        console.error(err); showToast('导出失败，请重试');
       } finally {
         area.classList.remove('long-export-mode');
-        selectedBlockId = prevBlock;
-        selectedStickerId = prevSticker;
+        selectedBlockId = prevBlock; selectedStickerId = prevSticker;
         renderPreview();
-        btn.disabled = false;
-        btn.textContent = '🖼️ 导出整体长图';
+        btn.disabled = false; btn.textContent = '🖼️ 导出整体长图';
       }
     }
 
@@ -2309,13 +3077,10 @@
         return;
       }
       const btn = document.getElementById('btn-export-pages');
-      btn.disabled = true;
-      btn.textContent = '⏳ 生成中...';
+      btn.disabled = true; btn.textContent = '⏳ 生成中...';
 
-      const prevBlock = selectedBlockId;
-      const prevSticker = selectedStickerId;
-      selectedBlockId = null;
-      selectedStickerId = null;
+      const prevBlock = selectedBlockId, prevSticker = selectedStickerId;
+      selectedBlockId = null; selectedStickerId = null;
       renderPreview();
 
       const pageEls = Array.from(document.querySelectorAll('.sheet-page'));
@@ -2324,13 +3089,8 @@
         if (typeof JSZip !== 'undefined' && pageEls.length > 1) {
           const zip = new JSZip();
           for (let i = 0; i < pageEls.length; i++) {
-            const canvas = await html2canvas(pageEls[i], {
-              scale: 2,
-              useCORS: true,
-              backgroundColor: state.bgColor
-            });
-            const base64 = canvas.toDataURL('image/png').split(',')[1];
-            zip.file(`约稿须知_第${i + 1}页.png`, base64, { base64: true });
+            const canvas = await html2canvas(pageEls[i], { scale: 2, useCORS: true, backgroundColor: state.bgColor });
+            zip.file(`约稿须知_第${i + 1}页.png`, canvas.toDataURL('image/png').split(',')[1], { base64: true });
           }
           const blob = await zip.generateAsync({ type: 'blob' });
           const url = URL.createObjectURL(blob);
@@ -2339,43 +3099,35 @@
           showToast(`已打包导出 ${pageEls.length} 张分页图片！`);
         } else {
           for (let i = 0; i < pageEls.length; i++) {
-            const canvas = await html2canvas(pageEls[i], {
-              scale: 2,
-              useCORS: true,
-              backgroundColor: state.bgColor
-            });
+            const canvas = await html2canvas(pageEls[i], { scale: 2, useCORS: true, backgroundColor: state.bgColor });
             downloadDataUrl(canvas.toDataURL('image/png'), `约稿须知_第${i + 1}页.png`);
             await new Promise(r => setTimeout(r, 250));
           }
           showToast('分页图片导出成功！');
         }
       } catch (err) {
-        console.error(err);
-        showToast('分页导出失败，请重试');
+        console.error(err); showToast('分页导出失败，请重试');
       } finally {
-        selectedBlockId = prevBlock;
-        selectedStickerId = prevSticker;
+        selectedBlockId = prevBlock; selectedStickerId = prevSticker;
         renderPreview();
-        btn.disabled = false;
-        btn.textContent = '📑 分页导出';
+        btn.disabled = false; btn.textContent = '📑 分页导出';
       }
     }
 
     function downloadDataUrl(url, filename) {
       const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
     }
 
+    /* ==================== 配置文件导出/导入（含排单数据） ==================== */
     function exportConfig() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const bundle = Object.assign({}, state, { orders });
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      downloadDataUrl(url, '约稿须知配置备份.json');
+      downloadDataUrl(url, '画师工作台完整备份.json');
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      showToast('配置备份已下载');
+      showToast('已导出须知排版 + 排单记录备份');
     }
 
     function importConfig(event) {
@@ -2386,14 +3138,20 @@
         try {
           const parsed = JSON.parse(e.target.result);
           if (parsed && Array.isArray(parsed.pages)) {
-            state = normalizeState(parsed);
+            if (Array.isArray(parsed.orders)) {
+              orders = parsed.orders;
+              saveOrders();
+            }
+            const sheetOnly = Object.assign({}, parsed);
+            delete sheetOnly.orders;
+            state = normalizeState(sheetOnly);
             currentPageIdx = 0;
             selectedBlockId = state.pages[0]?.blocks[0]?.id || null;
             selectedStickerId = null;
             saveState();
-            renderSidebar();
-            renderPreview();
-            showToast('配置已导入！');
+            if (appMode === 'schedule') renderScheduleWorkspace();
+            else { renderSidebar(); renderPreview(); }
+            showToast('配置与排单记录已导入！');
           } else {
             showToast('配置文件格式不正确');
           }
@@ -2406,14 +3164,12 @@
     }
 
     function resetToDefault() {
-      if (!confirm('确定恢复默认模板吗？当前修改的内容和素材将被清空（建议先点右上角“保存配置”）。')) return;
+      if (!confirm('确定恢复默认排版模板吗？当前须知排版和贴纸将被清空（排单记录不受影响）。')) return;
       state = normalizeState(DEFAULT_STATE);
       currentPageIdx = 0;
       selectedBlockId = state.pages[0]?.blocks[0]?.id || null;
       selectedStickerId = null;
-      saveState();
-      renderSidebar();
-      renderPreview();
+      saveState(); renderSidebar(); renderPreview();
       showToast('已恢复默认模板');
     }
 
@@ -2423,6 +3179,7 @@
       document.getElementById('btn-preview-mode').textContent = isPreview ? '✏️ 返回编辑' : '👁️ 纯享预览';
     }
 
+    // 初始化
     renderSidebar();
     renderPreview();
   </script>
